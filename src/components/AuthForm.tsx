@@ -137,17 +137,17 @@ export function AuthForm({
       <div
         role="tablist"
         aria-label="Authentication mode"
-        className="grid grid-cols-2 rounded-xl bg-slate-100 p-1"
+        className="grid grid-cols-2 rounded-xl border border-white/10 bg-slate-950/75 p-1"
       >
         <button
           type="button"
           role="tab"
           aria-selected={!isSignUp}
           onClick={() => handleSwitchMode('signin')}
-          className={`cursor-pointer rounded-lg px-4 py-2 text-sm font-semibold transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 ${
+          className={`cursor-pointer rounded-lg px-4 py-2 text-sm font-semibold transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 ${
             !isSignUp
-              ? 'bg-white text-slate-900 shadow-xs'
-              : 'text-slate-600 hover:text-slate-900'
+              ? 'bg-gradient-to-r from-blue-600 to-cyan-500 text-white shadow-sm'
+              : 'text-slate-300 hover:text-white'
           }`}
         >
           Sign In
@@ -157,10 +157,10 @@ export function AuthForm({
           role="tab"
           aria-selected={isSignUp}
           onClick={() => handleSwitchMode('signup')}
-          className={`cursor-pointer rounded-lg px-4 py-2 text-sm font-semibold transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 ${
+          className={`cursor-pointer rounded-lg px-4 py-2 text-sm font-semibold transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 ${
             isSignUp
-              ? 'bg-white text-slate-900 shadow-xs'
-              : 'text-slate-600 hover:text-slate-900'
+              ? 'bg-gradient-to-r from-blue-600 to-cyan-500 text-white shadow-sm'
+              : 'text-slate-300 hover:text-white'
           }`}
         >
           Create Account
@@ -168,7 +168,7 @@ export function AuthForm({
       </div>
 
       {contextPrompt && (
-        <p className="mt-4 rounded-xl border border-blue-200 bg-blue-50 px-3.5 py-2.5 text-sm text-blue-800">
+        <p className="mt-4 rounded-xl border border-cyan-400/25 bg-cyan-500/10 px-3.5 py-2.5 text-sm text-cyan-100">
           {contextPrompt}
         </p>
       )}
@@ -176,9 +176,9 @@ export function AuthForm({
       {errorMessage && (
         <div
           role="alert"
-          className="mt-4 flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 px-3.5 py-3 text-sm text-red-800"
+          className="mt-4 flex items-start gap-2.5 rounded-xl border border-rose-400/35 bg-rose-950/70 px-3.5 py-3 text-sm text-rose-100"
         >
-          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-600" aria-hidden="true" />
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-400" aria-hidden="true" />
           <span>{errorMessage}</span>
         </div>
       )}
@@ -186,10 +186,10 @@ export function AuthForm({
       {infoMessage && (
         <div
           role="status"
-          className="mt-4 flex items-start gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-3 text-sm text-emerald-900"
+          className="mt-4 flex items-start gap-2.5 rounded-xl border border-emerald-400/35 bg-emerald-950/70 px-3.5 py-3 text-sm text-emerald-100"
         >
           <CheckCircle2
-            className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600"
+            className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400"
             aria-hidden="true"
           />
           <span>{infoMessage}</span>
@@ -200,7 +200,7 @@ export function AuthForm({
         <div>
           <label
             htmlFor="auth-email"
-            className="block text-sm font-medium text-slate-700"
+            className="block text-sm font-medium text-slate-200"
           >
             Campus or personal email
           </label>
@@ -219,7 +219,7 @@ export function AuthForm({
               value={email}
               onChange={(event) => setEmail(event.target.value)}
               placeholder="you@university.edu"
-              className="w-full rounded-xl border border-slate-300 bg-white py-2.5 pr-3.5 pl-10 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 focus:outline-none disabled:cursor-not-allowed disabled:bg-slate-100"
+              className="rf-input w-full rounded-xl py-2.5 pr-3.5 pl-10 text-sm"
             />
           </div>
         </div>
@@ -227,7 +227,7 @@ export function AuthForm({
         <div>
           <label
             htmlFor="auth-password"
-            className="block text-sm font-medium text-slate-700"
+            className="block text-sm font-medium text-slate-200"
           >
             Password
           </label>
@@ -247,13 +247,13 @@ export function AuthForm({
               value={password}
               onChange={(event) => setPassword(event.target.value)}
               placeholder={isSignUp ? 'At least 6 characters' : 'Enter your password'}
-              className="w-full rounded-xl border border-slate-300 bg-white py-2.5 pr-10 pl-10 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 focus:outline-none disabled:cursor-not-allowed disabled:bg-slate-100"
+              className="rf-input w-full rounded-xl py-2.5 pr-10 pl-10 text-sm"
             />
             <button
               type="button"
               onClick={() => setShowPassword((prev) => !prev)}
               aria-label={showPassword ? 'Hide password' : 'Show password'}
-              className="absolute top-1/2 right-2.5 -translate-y-1/2 cursor-pointer rounded-lg p-1 text-slate-400 hover:text-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+              className="absolute top-1/2 right-2.5 -translate-y-1/2 cursor-pointer rounded-lg p-1 text-slate-400 hover:text-cyan-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
             >
               {showPassword ? (
                 <EyeOff className="h-4 w-4" aria-hidden="true" />
@@ -267,7 +267,7 @@ export function AuthForm({
         <button
           type="submit"
           disabled={submitting}
-          className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-blue-700 px-5 py-3 text-sm font-semibold text-white shadow-sm shadow-blue-700/20 transition-all hover:bg-blue-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-70"
+          className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-5 py-3 text-sm font-semibold text-white shadow-[0_8px_24px_-6px_rgba(34,211,238,0.45)] transition-all hover:brightness-110 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950 disabled:cursor-not-allowed disabled:opacity-70"
         >
           {submitting && (
             <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />

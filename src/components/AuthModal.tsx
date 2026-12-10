@@ -34,7 +34,7 @@ export function AuthModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 p-4 backdrop-blur-md"
       role="dialog"
       aria-modal="true"
       aria-labelledby="auth-modal-title"
@@ -44,30 +44,30 @@ export function AuthModal({
         }
       }}
     >
-      <div className="relative w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-xl sm:p-7">
+      <div className="rf-glass-elevated relative w-full max-w-md rounded-3xl p-6 sm:p-7">
         <button
           type="button"
           onClick={onClose}
           aria-label="Close authentication dialog"
-          className="absolute top-4 right-4 cursor-pointer rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+          className="absolute top-4 right-4 cursor-pointer rounded-xl p-1.5 text-slate-400 transition-colors hover:bg-white/10 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
         >
           <X className="h-5 w-5" aria-hidden="true" />
         </button>
 
         <div className="mb-6 flex items-center gap-3">
-          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-700 text-white shadow-sm">
+          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-blue-500 to-cyan-400 text-slate-950 shadow-[0_0_24px_rgba(34,211,238,0.4)]">
             <Compass className="h-5 w-5" aria-hidden="true" />
           </span>
           <div>
             <h2
               id="auth-modal-title"
-              className="text-lg font-bold tracking-tight text-slate-900"
+              className="text-lg font-bold tracking-tight text-white"
             >
               {mode === 'signup'
                 ? 'Join RecoveryFlow'
                 : 'Sign in to RecoveryFlow'}
             </h2>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-cyan-200/80">
               AI-Powered Campus Lost &amp; Found
             </p>
           </div>

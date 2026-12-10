@@ -1,9 +1,9 @@
 import type { ClaimRecord, ClaimStatus } from '../types/claim';
 
 const claimStatusStyles: Record<ClaimStatus, string> = {
-  pending: 'border-amber-200 bg-amber-50 text-amber-800',
-  approved: 'border-emerald-200 bg-emerald-50 text-emerald-800',
-  rejected: 'border-rose-200 bg-rose-50 text-rose-800',
+  pending: 'border-amber-400/35 bg-amber-500/15 text-amber-200',
+  approved: 'border-emerald-400/35 bg-emerald-500/15 text-emerald-200',
+  rejected: 'border-rose-400/35 bg-rose-500/15 text-rose-200',
 };
 
 const claimStatusLabels: Record<ClaimStatus, string> = {
@@ -46,7 +46,7 @@ export function VerificationAnswersView({
 }) {
   if (typeof answers === 'string') {
     return (
-      <p className="text-sm leading-relaxed whitespace-pre-wrap text-slate-700">
+      <p className="text-sm leading-relaxed whitespace-pre-wrap text-slate-200">
         {answers}
       </p>
     );
@@ -54,7 +54,7 @@ export function VerificationAnswersView({
 
   if (Array.isArray(answers)) {
     return (
-      <ul className="list-disc space-y-1 pl-4 text-sm text-slate-700">
+      <ul className="list-disc space-y-1 pl-4 text-sm text-slate-200">
         {answers.map((entry, idx) => (
           <li key={idx}>{String(entry)}</li>
         ))}
@@ -68,17 +68,17 @@ export function VerificationAnswersView({
     );
 
     if (entries.length === 0) {
-      return <p className="text-sm text-slate-500">No verification details.</p>;
+      return <p className="text-sm text-slate-400">No verification details.</p>;
     }
 
     return (
-      <dl className="space-y-2">
+      <dl className="space-y-2.5">
         {entries.map(([key, value]) => (
           <div key={key}>
-            <dt className="text-xs font-semibold text-slate-500">
+            <dt className="text-xs font-semibold text-cyan-300/90">
               {ANSWER_LABELS[key] ?? key.replace(/_/g, ' ')}
             </dt>
-            <dd className="mt-0.5 text-sm leading-relaxed whitespace-pre-wrap text-slate-800">
+            <dd className="mt-0.5 text-sm leading-relaxed whitespace-pre-wrap text-slate-100">
               {typeof value === 'string' ? value : JSON.stringify(value)}
             </dd>
           </div>
@@ -87,5 +87,5 @@ export function VerificationAnswersView({
     );
   }
 
-  return <p className="text-sm text-slate-500">No verification details.</p>;
+  return <p className="text-sm text-slate-400">No verification details.</p>;
 }

@@ -126,7 +126,7 @@ export function ClaimModal({ item, onClose, onSubmitted }: ClaimModalProps) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-900/50 p-4 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-950/75 p-4 backdrop-blur-md"
       role="dialog"
       aria-modal="true"
       aria-labelledby="claim-modal-title"
@@ -136,46 +136,44 @@ export function ClaimModal({ item, onClose, onSubmitted }: ClaimModalProps) {
         }
       }}
     >
-      <div className="relative my-8 w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-6 shadow-xl sm:p-7">
+      <div className="rf-glass-elevated relative my-8 w-full max-w-lg rounded-3xl p-6 sm:p-7">
         <button
           type="button"
           onClick={onClose}
           disabled={submitting}
           aria-label="Close claim dialog"
-          className="absolute top-4 right-4 cursor-pointer rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 disabled:cursor-not-allowed disabled:opacity-50"
+          className="absolute top-4 right-4 cursor-pointer rounded-xl p-1.5 text-slate-400 transition-colors hover:bg-white/10 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 disabled:cursor-not-allowed disabled:opacity-50"
         >
           <X className="h-5 w-5" aria-hidden="true" />
         </button>
 
-        <div className="inline-flex items-center gap-2 rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-800">
-          <ShieldCheck className="h-3.5 w-3.5 text-blue-700" aria-hidden="true" />
+        <div className="inline-flex items-center gap-2 rounded-full border border-cyan-400/35 bg-cyan-500/15 px-3 py-1 text-xs font-semibold text-cyan-200">
+          <ShieldCheck className="h-3.5 w-3.5 text-cyan-300" aria-hidden="true" />
           <span>Private Ownership Verification</span>
         </div>
 
         <h2
           id="claim-modal-title"
-          className="mt-3 text-xl font-bold tracking-tight text-slate-900"
+          className="mt-3 text-xl font-bold tracking-tight text-white"
         >
           Claim Found Item
         </h2>
 
-        <p className="mt-1 text-sm text-slate-600">
+        <p className="mt-1 text-sm text-slate-300">
           Your answers are private and visible only to you and the person who
           reported this item.
         </p>
 
-        <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-3.5">
-          <p className="text-sm font-semibold text-slate-900">
-            {item.item_name}
-          </p>
-          <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-600">
+        <div className="rf-glass-subcard mt-4 rounded-2xl p-3.5">
+          <p className="text-sm font-semibold text-white">{item.item_name}</p>
+          <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-300">
             <span className="inline-flex items-center gap-1">
-              <Tag className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
+              <Tag className="h-3.5 w-3.5 text-cyan-300/80" aria-hidden="true" />
               {item.category}
             </span>
             <span className="inline-flex items-center gap-1">
               <MapPin
-                className="h-3.5 w-3.5 text-slate-400"
+                className="h-3.5 w-3.5 text-cyan-300/80"
                 aria-hidden="true"
               />
               {item.location}
@@ -188,17 +186,17 @@ export function ClaimModal({ item, onClose, onSubmitted }: ClaimModalProps) {
           <div className="mt-5 space-y-4">
             <div
               role="status"
-              className="flex items-start gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3.5 text-sm text-emerald-900"
+              className="flex items-start gap-3 rounded-xl border border-emerald-400/35 bg-emerald-950/70 px-4 py-3.5 text-sm text-emerald-100"
             >
               <CheckCircle2
-                className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600"
+                className="mt-0.5 h-5 w-5 shrink-0 text-emerald-400"
                 aria-hidden="true"
               />
               <div>
                 <p className="font-semibold">Claim submitted for review</p>
-                <p className="mt-1 text-emerald-800">
+                <p className="mt-1 text-emerald-200">
                   Your verification answers were saved with status{' '}
-                  <span className="inline-block rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-semibold uppercase">
+                  <span className="inline-block rounded-full border border-emerald-400/30 bg-emerald-500/20 px-2 py-0.5 text-xs font-semibold uppercase">
                     {submittedClaim.status}
                   </span>
                   . You can track its progress in <strong>My Claims</strong>.
@@ -210,7 +208,7 @@ export function ClaimModal({ item, onClose, onSubmitted }: ClaimModalProps) {
               <button
                 type="button"
                 onClick={onClose}
-                className="cursor-pointer rounded-xl bg-blue-700 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-blue-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2"
+                className="cursor-pointer rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-5 py-2.5 text-sm font-semibold text-white transition-all hover:brightness-110 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300"
               >
                 Done
               </button>
@@ -221,10 +219,10 @@ export function ClaimModal({ item, onClose, onSubmitted }: ClaimModalProps) {
             {submitError && (
               <div
                 role="alert"
-                className="flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 px-3.5 py-3 text-sm text-red-800"
+                className="flex items-start gap-2.5 rounded-xl border border-rose-400/35 bg-rose-950/70 px-3.5 py-3 text-sm text-rose-100"
               >
                 <AlertCircle
-                  className="mt-0.5 h-4 w-4 shrink-0 text-red-600"
+                  className="mt-0.5 h-4 w-4 shrink-0 text-rose-400"
                   aria-hidden="true"
                 />
                 <span>{submitError}</span>
@@ -234,10 +232,10 @@ export function ClaimModal({ item, onClose, onSubmitted }: ClaimModalProps) {
             <div>
               <label
                 htmlFor="claim-identifying-features"
-                className="block text-sm font-medium text-slate-700"
+                className="block text-sm font-medium text-slate-200"
               >
                 Unique identifying features{' '}
-                <span className="text-red-600">*</span>
+                <span className="text-rose-400">*</span>
               </label>
               <textarea
                 id="claim-identifying-features"
@@ -255,10 +253,10 @@ export function ClaimModal({ item, onClose, onSubmitted }: ClaimModalProps) {
                   }
                 }}
                 placeholder="Describe stickers, scratches, initials, engraving, or specific color details not mentioned in the listing."
-                className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 focus:outline-none disabled:cursor-not-allowed disabled:bg-slate-100"
+                className="rf-input mt-1.5 w-full rounded-xl px-3.5 py-2.5 text-sm"
               />
               {fieldErrors.identifyingFeatures && (
-                <p className="mt-1 text-xs font-medium text-red-600">
+                <p className="mt-1 text-xs font-medium text-rose-300">
                   {fieldErrors.identifyingFeatures}
                 </p>
               )}
@@ -267,10 +265,10 @@ export function ClaimModal({ item, onClose, onSubmitted }: ClaimModalProps) {
             <div>
               <label
                 htmlFor="claim-contents-proof"
-                className="block text-sm font-medium text-slate-700"
+                className="block text-sm font-medium text-slate-200"
               >
                 Contents, serial number suffix, or ownership proof{' '}
-                <span className="text-red-600">*</span>
+                <span className="text-rose-400">*</span>
               </label>
               <textarea
                 id="claim-contents-proof"
@@ -288,10 +286,10 @@ export function ClaimModal({ item, onClose, onSubmitted }: ClaimModalProps) {
                   }
                 }}
                 placeholder="Mention items inside a bag/wallet, keychain details, lockscreen wallpaper, or last 4 digits of a serial number."
-                className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 focus:outline-none disabled:cursor-not-allowed disabled:bg-slate-100"
+                className="rf-input mt-1.5 w-full rounded-xl px-3.5 py-2.5 text-sm"
               />
               {fieldErrors.contentsOrProof && (
-                <p className="mt-1 text-xs font-medium text-red-600">
+                <p className="mt-1 text-xs font-medium text-rose-300">
                   {fieldErrors.contentsOrProof}
                 </p>
               )}
@@ -300,10 +298,10 @@ export function ClaimModal({ item, onClose, onSubmitted }: ClaimModalProps) {
             <div>
               <label
                 htmlFor="claim-additional-details"
-                className="block text-sm font-medium text-slate-700"
+                className="block text-sm font-medium text-slate-200"
               >
                 Approximate time lost &amp; extra notes{' '}
-                <span className="text-xs font-normal text-slate-500">
+                <span className="text-xs font-normal text-slate-400">
                   (optional)
                 </span>
               </label>
@@ -314,7 +312,7 @@ export function ClaimModal({ item, onClose, onSubmitted }: ClaimModalProps) {
                 value={additionalDetails}
                 onChange={(event) => setAdditionalDetails(event.target.value)}
                 placeholder="e.g., Left near the 2nd floor study tables around 2:30 PM"
-                className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 focus:outline-none disabled:cursor-not-allowed disabled:bg-slate-100"
+                className="rf-input mt-1.5 w-full rounded-xl px-3.5 py-2.5 text-sm"
               />
             </div>
 
@@ -323,14 +321,14 @@ export function ClaimModal({ item, onClose, onSubmitted }: ClaimModalProps) {
                 type="button"
                 onClick={onClose}
                 disabled={submitting}
-                className="cursor-pointer rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 disabled:cursor-not-allowed disabled:opacity-60"
+                className="cursor-pointer rounded-xl border border-white/15 bg-white/5 px-4 py-2.5 text-sm font-semibold text-slate-200 transition-colors hover:bg-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 disabled:cursor-not-allowed disabled:opacity-60"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={submitting}
-                className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-blue-700 px-5 py-2.5 text-sm font-semibold text-white shadow-sm shadow-blue-700/20 transition-all hover:bg-blue-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-70"
+                className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-5 py-2.5 text-sm font-semibold text-white shadow-[0_8px_24px_-6px_rgba(34,211,238,0.45)] transition-all hover:brightness-110 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950 disabled:cursor-not-allowed disabled:opacity-70"
               >
                 {submitting && (
                   <Loader2

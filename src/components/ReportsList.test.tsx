@@ -236,4 +236,47 @@ describe('ReportsList', () => {
     expect(onClaimItem).toHaveBeenCalledTimes(1);
     expect(onClaimItem).toHaveBeenCalledWith(eligibleFound);
   });
+
+  it('filters reports by search keyword across name, category, and location and supports clearing search', async () => {
+    const user = userEvent.setup();
+    const items = [
+      makeAvailableItem({
+        id: 'item-1',
+        item_name: 'Blue Backpack',
+        category: 'Bags & Backpacks',
+        location: 'Main Library 2F',
+      }),
+      makeAvailableItem({
+        id: 'item-2',
+        item_name: 'Silver Keys',
+        category: 'Keys & Access Cards',
+        location: 'Science Hall',
+      }),
+    ];
+
+    render(
+      <ReportsList
+        items={items}
+        loading={false}
+        error={null}
+        myClaimStatusByItemId={new Map()}
+        onClaimItem={vi.fn()}
+        onRefresh={vi.fn()}
+      />,
+    );
+
+    const searchInput = screen.getByRole('searchbox', { name: 'Search reports' });
+    await user.type(searchInput, 'Science');
+
+    expect(screen.queryByText('Blue Backpack')).not.toBeInTheDocument();
+    expect(screen.getByText('Silver Keys')).toBeInTheDocument();
+
+    await user.clear(searchInput);
+    await user.type(searchInput, 'nonexistent-query');
+    expect(screen.getByText('No matching reports found')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Clear search' }));
+    expect(screen.getByText('Blue Backpack')).toBeInTheDocument();
+    expect(screen.getByText('Silver Keys')).toBeInTheDocument();
+  });
 });

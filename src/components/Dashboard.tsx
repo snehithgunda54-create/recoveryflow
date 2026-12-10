@@ -7,6 +7,7 @@ import {
   PackageCheck,
   Search,
   ShieldCheck,
+  UserCheck,
 } from 'lucide-react';
 import { fetchVisibleClaims } from '../lib/claims';
 import { fetchAvailableItems, fetchMyItems } from '../lib/items';
@@ -21,6 +22,7 @@ import { RecoverySection } from './RecoverySection';
 import { ReportFoundItemForm } from './ReportFoundItemForm';
 import { ReportLostItemForm } from './ReportLostItemForm';
 import { ReportsList } from './ReportsList';
+import { TiltCard } from './ui/TiltCard';
 
 interface DashboardProps {
   user: User;
@@ -123,6 +125,11 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
     [visibleClaims, myItemsById, user.id],
   );
 
+  const recoveredTotal = useMemo(
+    () => myItems.filter((item) => item.status === 'recovered').length,
+    [myItems],
+  );
+
   async function handleSignOut() {
     setSignOutError(null);
     setSigningOut(true);
@@ -134,23 +141,26 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
   }
 
   return (
-    <section className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
-      <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs sm:p-8">
+    <section className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-12 lg:px-8">
+      <div className="rf-glass-elevated rounded-3xl p-6 sm:p-8">
         <div className="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <div className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800">
-              <ShieldCheck className="h-3.5 w-3.5 text-emerald-700" aria-hidden="true" />
+            <div className="inline-flex items-center gap-2 rounded-full border border-emerald-400/35 bg-emerald-500/15 px-3 py-1 text-xs font-semibold text-emerald-200">
+              <ShieldCheck
+                className="h-3.5 w-3.5 text-emerald-300"
+                aria-hidden="true"
+              />
               <span>Authenticated Campus Session</span>
             </div>
 
-            <h1 className="mt-4 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
+            <h1 className="mt-4 text-2xl font-bold tracking-tight text-white sm:text-3xl">
               Welcome,{' '}
-              <span className="break-all text-blue-700">
+              <span className="break-all bg-gradient-to-r from-blue-300 to-cyan-200 bg-clip-text text-transparent">
                 {user.email ?? 'Campus Member'}
               </span>
             </h1>
 
-            <p className="mt-2 text-sm leading-relaxed text-slate-600 sm:text-base">
+            <p className="mt-2 text-sm leading-relaxed text-slate-300 sm:text-base">
               You are signed in to RecoveryFlow. Choose an action below to report
               a missing item or turn in something you found on campus.
             </p>
@@ -160,24 +170,59 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
             type="button"
             onClick={handleSignOut}
             disabled={signingOut}
-            className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-xs transition-colors hover:bg-slate-100 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
+            className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/5 px-4 py-2.5 text-sm font-semibold text-slate-100 transition-colors hover:border-cyan-400/40 hover:bg-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950 disabled:cursor-not-allowed disabled:opacity-60"
           >
             {signingOut ? (
-              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+              <Loader2 className="h-4 w-4 animate-spin text-cyan-300" aria-hidden="true" />
             ) : (
-              <LogOut className="h-4 w-4" aria-hidden="true" />
+              <LogOut className="h-4 w-4 text-slate-300" aria-hidden="true" />
             )}
             <span>{signingOut ? 'Signing out...' : 'Sign Out'}</span>
           </button>
         </div>
 
+        {/* Campus Profile & Activity Strip */}
+        <div
+          aria-label="Campus profile summary"
+          className="mt-6 grid grid-cols-2 gap-3 border-t border-white/10 pt-5 sm:grid-cols-4"
+        >
+          <div className="rf-glass-subcard rounded-2xl px-4 py-3">
+            <div className="flex items-center gap-1.5 text-xs font-medium text-slate-400">
+              <UserCheck className="h-3.5 w-3.5 text-cyan-300" aria-hidden="true" />
+              <span>Campus Profile</span>
+            </div>
+            <p className="mt-1 truncate text-sm font-semibold text-white">
+              Verified Member
+            </p>
+          </div>
+
+          <div className="rf-glass-subcard rounded-2xl px-4 py-3">
+            <p className="text-xs font-medium text-slate-400">Your Reports</p>
+            <p className="mt-1 text-lg font-bold text-white">{myItems.length}</p>
+          </div>
+
+          <div className="rf-glass-subcard rounded-2xl px-4 py-3">
+            <p className="text-xs font-medium text-slate-400">Submitted Claims</p>
+            <p className="mt-1 text-lg font-bold text-cyan-300">
+              {myClaims.length}
+            </p>
+          </div>
+
+          <div className="rf-glass-subcard rounded-2xl px-4 py-3">
+            <p className="text-xs font-medium text-slate-400">Recovered</p>
+            <p className="mt-1 text-lg font-bold text-emerald-300">
+              {recoveredTotal}
+            </p>
+          </div>
+        </div>
+
         {signOutError && (
           <div
             role="alert"
-            className="mt-6 flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
+            className="mt-6 flex items-start gap-2.5 rounded-xl border border-rose-400/35 bg-rose-950/70 px-4 py-3 text-sm text-rose-100"
           >
             <AlertCircle
-              className="mt-0.5 h-4 w-4 shrink-0 text-red-600"
+              className="mt-0.5 h-4 w-4 shrink-0 text-rose-400"
               aria-hidden="true"
             />
             <span>Could not sign out: {signOutError}</span>
@@ -186,74 +231,78 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
       </div>
 
       <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-2">
-        <div
-          className={`flex flex-col justify-between rounded-2xl border bg-white p-6 shadow-xs transition-all sm:p-7 ${
-            selectedAction === 'lost'
-              ? 'border-blue-600 ring-2 ring-blue-600/20'
-              : 'border-slate-200'
-          }`}
-        >
-          <div>
-            <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-blue-50 text-blue-700">
-              <Search className="h-6 w-6" aria-hidden="true" />
-            </span>
-            <h2 className="mt-5 text-xl font-semibold text-slate-900">
-              Lost an Item?
-            </h2>
-            <p className="mt-2 text-sm leading-relaxed text-slate-600 sm:text-base">
-              Share where on campus you last saw your belongings so RecoveryFlow
-              can match them against found reports.
-            </p>
-          </div>
-
-          <button
-            type="button"
-            aria-expanded={selectedAction === 'lost'}
-            onClick={() =>
-              setSelectedAction((prev) => (prev === 'lost' ? null : 'lost'))
-            }
-            className="mt-6 inline-flex w-full cursor-pointer items-center justify-center gap-2.5 rounded-xl bg-blue-700 px-6 py-3.5 text-sm font-semibold text-white shadow-sm shadow-blue-700/20 transition-all hover:bg-blue-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2 sm:text-base"
+        <TiltCard>
+          <div
+            className={`rf-glass flex h-full flex-col justify-between rounded-3xl p-6 transition-all sm:p-7 ${
+              selectedAction === 'lost'
+                ? 'border-cyan-400/70 shadow-[0_0_36px_rgba(34,211,238,0.22)] ring-2 ring-cyan-400/30'
+                : 'hover:border-cyan-400/35'
+            }`}
           >
-            <Search className="h-5 w-5" aria-hidden="true" />
-            <span>Report Lost Item</span>
-          </button>
-        </div>
+            <div>
+              <span className="flex h-12 w-12 items-center justify-center rounded-xl border border-cyan-400/30 bg-cyan-500/15 text-cyan-300 shadow-[0_0_24px_rgba(34,211,238,0.18)]">
+                <Search className="h-6 w-6" aria-hidden="true" />
+              </span>
+              <h2 className="mt-5 text-xl font-semibold text-white">
+                Lost an Item?
+              </h2>
+              <p className="mt-2 text-sm leading-relaxed text-slate-300 sm:text-base">
+                Share where on campus you last saw your belongings so RecoveryFlow
+                can match them against found reports.
+              </p>
+            </div>
 
-        <div
-          className={`flex flex-col justify-between rounded-2xl border bg-white p-6 shadow-xs transition-all sm:p-7 ${
-            selectedAction === 'found'
-              ? 'border-emerald-600 ring-2 ring-emerald-600/20'
-              : 'border-slate-200'
-          }`}
-        >
-          <div>
-            <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700">
-              <PackageCheck className="h-6 w-6" aria-hidden="true" />
-            </span>
-            <h2 className="mt-5 text-xl font-semibold text-slate-900">
-              Found an Item?
-            </h2>
-            <p className="mt-2 text-sm leading-relaxed text-slate-600 sm:text-base">
-              Log an item found in a classroom, library, or common area to help
-              return it safely to its owner.
-            </p>
+            <button
+              type="button"
+              aria-expanded={selectedAction === 'lost'}
+              onClick={() =>
+                setSelectedAction((prev) => (prev === 'lost' ? null : 'lost'))
+              }
+              className="mt-6 inline-flex w-full cursor-pointer items-center justify-center gap-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-6 py-3.5 text-sm font-semibold text-white shadow-[0_8px_24px_-6px_rgba(34,211,238,0.45)] transition-all hover:brightness-110 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950 sm:text-base"
+            >
+              <Search className="h-5 w-5" aria-hidden="true" />
+              <span>Report Lost Item</span>
+            </button>
           </div>
+        </TiltCard>
 
-          <button
-            type="button"
-            aria-expanded={selectedAction === 'found'}
-            onClick={() =>
-              setSelectedAction((prev) => (prev === 'found' ? null : 'found'))
-            }
-            className="mt-6 inline-flex w-full cursor-pointer items-center justify-center gap-2.5 rounded-xl border border-slate-300 bg-white px-6 py-3.5 text-sm font-semibold text-slate-900 shadow-sm transition-all hover:border-emerald-500 hover:bg-emerald-50/60 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2 sm:text-base"
+        <TiltCard>
+          <div
+            className={`rf-glass flex h-full flex-col justify-between rounded-3xl p-6 transition-all sm:p-7 ${
+              selectedAction === 'found'
+                ? 'border-emerald-400/70 shadow-[0_0_36px_rgba(16,185,129,0.22)] ring-2 ring-emerald-400/30'
+                : 'hover:border-emerald-400/35'
+            }`}
           >
-            <PackageCheck
-              className="h-5 w-5 text-emerald-700"
-              aria-hidden="true"
-            />
-            <span>Report Found Item</span>
-          </button>
-        </div>
+            <div>
+              <span className="flex h-12 w-12 items-center justify-center rounded-xl border border-emerald-400/30 bg-emerald-500/15 text-emerald-300 shadow-[0_0_24px_rgba(16,185,129,0.18)]">
+                <PackageCheck className="h-6 w-6" aria-hidden="true" />
+              </span>
+              <h2 className="mt-5 text-xl font-semibold text-white">
+                Found an Item?
+              </h2>
+              <p className="mt-2 text-sm leading-relaxed text-slate-300 sm:text-base">
+                Log an item found in a classroom, library, or common area to help
+                return it safely to its owner.
+              </p>
+            </div>
+
+            <button
+              type="button"
+              aria-expanded={selectedAction === 'found'}
+              onClick={() =>
+                setSelectedAction((prev) => (prev === 'found' ? null : 'found'))
+              }
+              className="mt-6 inline-flex w-full cursor-pointer items-center justify-center gap-2.5 rounded-xl border border-emerald-400/35 bg-emerald-500/15 px-6 py-3.5 text-sm font-semibold text-emerald-100 transition-all hover:border-emerald-300/60 hover:bg-emerald-500/25 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950 sm:text-base"
+            >
+              <PackageCheck
+                className="h-5 w-5 text-emerald-300"
+                aria-hidden="true"
+              />
+              <span>Report Found Item</span>
+            </button>
+          </div>
+        </TiltCard>
       </div>
 
       {selectedAction === 'lost' && (

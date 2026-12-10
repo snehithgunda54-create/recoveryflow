@@ -55,10 +55,10 @@ const formCopyByType = {
     submitLabel: 'Submit Lost Item Report',
     submittingLabel: 'Submitting lost report...',
     Icon: Search,
-    badgeClass: 'border-blue-200 bg-blue-50 text-blue-800',
-    iconClass: 'text-blue-700',
+    badgeClass: 'border-cyan-400/35 bg-cyan-500/15 text-cyan-200',
+    iconClass: 'text-cyan-300',
     submitClass:
-      'bg-blue-700 hover:bg-blue-800 focus-visible:ring-blue-700 shadow-blue-700/20',
+      'bg-gradient-to-r from-blue-600 to-cyan-500 hover:brightness-110 focus-visible:ring-cyan-300 shadow-[0_8px_24px_-6px_rgba(34,211,238,0.45)]',
   },
   found: {
     badge: 'Found Item Report',
@@ -75,10 +75,10 @@ const formCopyByType = {
     submitLabel: 'Submit Found Item Report',
     submittingLabel: 'Submitting found report...',
     Icon: PackageCheck,
-    badgeClass: 'border-emerald-200 bg-emerald-50 text-emerald-800',
-    iconClass: 'text-emerald-700',
+    badgeClass: 'border-emerald-400/35 bg-emerald-500/15 text-emerald-200',
+    iconClass: 'text-emerald-300',
     submitClass:
-      'bg-emerald-700 hover:bg-emerald-800 focus-visible:ring-emerald-700 shadow-emerald-700/20',
+      'bg-gradient-to-r from-emerald-600 to-teal-500 hover:brightness-110 focus-visible:ring-emerald-300 shadow-[0_8px_24px_-6px_rgba(16,185,129,0.45)]',
   },
 } as const;
 
@@ -192,7 +192,7 @@ export function ItemReportForm({
   }
 
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs sm:p-8">
+    <div className="rf-glass-elevated rounded-3xl p-6 sm:p-8">
       <div className="flex items-start justify-between gap-4">
         <div>
           <span
@@ -202,10 +202,10 @@ export function ItemReportForm({
             <span>{copy.badge}</span>
           </span>
 
-          <h2 className="mt-3 text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">
+          <h2 className="mt-3 text-xl font-bold tracking-tight text-white sm:text-2xl">
             {copy.title}
           </h2>
-          <p className="mt-1.5 text-sm leading-relaxed text-slate-600">
+          <p className="mt-1.5 text-sm leading-relaxed text-slate-300">
             {copy.subtitle}
           </p>
         </div>
@@ -215,7 +215,7 @@ export function ItemReportForm({
             type="button"
             onClick={onCancel}
             aria-label="Close report form"
-            className="cursor-pointer rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+            className="cursor-pointer rounded-xl p-1.5 text-slate-400 transition-colors hover:bg-white/10 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
           >
             <X className="h-5 w-5" aria-hidden="true" />
           </button>
@@ -225,20 +225,20 @@ export function ItemReportForm({
       {submittedItem && (
         <div
           role="status"
-          className="mt-6 flex items-start gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3.5 text-sm text-emerald-900"
+          className="mt-6 flex items-start gap-3 rounded-xl border border-emerald-400/35 bg-emerald-950/70 px-4 py-3.5 text-sm text-emerald-100"
         >
           <CheckCircle2
-            className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600"
+            className="mt-0.5 h-5 w-5 shrink-0 text-emerald-400"
             aria-hidden="true"
           />
           <div>
             <p className="font-semibold">
               {itemType === 'lost' ? 'Lost' : 'Found'} item report submitted!
             </p>
-            <p className="mt-0.5 text-emerald-800">
+            <p className="mt-0.5 text-emerald-200">
               <span className="font-medium">{submittedItem.item_name}</span> was
               saved with status{' '}
-              <span className="inline-block rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-semibold uppercase">
+              <span className="inline-block rounded-full border border-emerald-400/30 bg-emerald-500/20 px-2 py-0.5 text-xs font-semibold uppercase">
                 {submittedItem.status}
               </span>
               .
@@ -250,10 +250,10 @@ export function ItemReportForm({
       {submitError && (
         <div
           role="alert"
-          className="mt-6 flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
+          className="mt-6 flex items-start gap-2.5 rounded-xl border border-rose-400/35 bg-rose-950/70 px-4 py-3 text-sm text-rose-100"
         >
           <AlertCircle
-            className="mt-0.5 h-4 w-4 shrink-0 text-red-600"
+            className="mt-0.5 h-4 w-4 shrink-0 text-rose-400"
             aria-hidden="true"
           />
           <span>{submitError}</span>
@@ -265,9 +265,9 @@ export function ItemReportForm({
           <div>
             <label
               htmlFor={`${itemType}-item-name`}
-              className="block text-sm font-medium text-slate-700"
+              className="block text-sm font-medium text-slate-200"
             >
-              Item name <span className="text-red-600">*</span>
+              Item name <span className="text-rose-400">*</span>
             </label>
             <input
               id={`${itemType}-item-name`}
@@ -283,10 +283,10 @@ export function ItemReportForm({
               }}
               placeholder={copy.itemNamePlaceholder}
               aria-invalid={Boolean(fieldErrors.itemName)}
-              className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 focus:outline-none disabled:cursor-not-allowed disabled:bg-slate-100"
+              className="rf-input mt-1.5 w-full rounded-xl px-3.5 py-2.5 text-sm"
             />
             {fieldErrors.itemName && (
-              <p className="mt-1.5 text-xs font-medium text-red-600">
+              <p className="mt-1.5 text-xs font-medium text-rose-300">
                 {fieldErrors.itemName}
               </p>
             )}
@@ -295,9 +295,9 @@ export function ItemReportForm({
           <div>
             <label
               htmlFor={`${itemType}-category`}
-              className="block text-sm font-medium text-slate-700"
+              className="block text-sm font-medium text-slate-200"
             >
-              Category <span className="text-red-600">*</span>
+              Category <span className="text-rose-400">*</span>
             </label>
             <div className="relative mt-1.5">
               <Tag
@@ -315,7 +315,7 @@ export function ItemReportForm({
                   clearFieldError('category');
                 }}
                 aria-invalid={Boolean(fieldErrors.category)}
-                className="w-full rounded-xl border border-slate-300 bg-white py-2.5 pr-3.5 pl-10 text-sm text-slate-900 focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 focus:outline-none disabled:cursor-not-allowed disabled:bg-slate-100"
+                className="rf-input w-full rounded-xl py-2.5 pr-3.5 pl-10 text-sm"
               >
                 <option value="">Select a category</option>
                 {ITEM_CATEGORIES.map((option) => (
@@ -326,7 +326,7 @@ export function ItemReportForm({
               </select>
             </div>
             {fieldErrors.category && (
-              <p className="mt-1.5 text-xs font-medium text-red-600">
+              <p className="mt-1.5 text-xs font-medium text-rose-300">
                 {fieldErrors.category}
               </p>
             )}
@@ -337,9 +337,9 @@ export function ItemReportForm({
           <div>
             <label
               htmlFor={`${itemType}-location`}
-              className="block text-sm font-medium text-slate-700"
+              className="block text-sm font-medium text-slate-200"
             >
-              {copy.locationLabel} <span className="text-red-600">*</span>
+              {copy.locationLabel} <span className="text-rose-400">*</span>
             </label>
             <div className="relative mt-1.5">
               <MapPin
@@ -360,11 +360,11 @@ export function ItemReportForm({
                 }}
                 placeholder={copy.locationPlaceholder}
                 aria-invalid={Boolean(fieldErrors.location)}
-                className="w-full rounded-xl border border-slate-300 bg-white py-2.5 pr-3.5 pl-10 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 focus:outline-none disabled:cursor-not-allowed disabled:bg-slate-100"
+                className="rf-input w-full rounded-xl py-2.5 pr-3.5 pl-10 text-sm"
               />
             </div>
             {fieldErrors.location && (
-              <p className="mt-1.5 text-xs font-medium text-red-600">
+              <p className="mt-1.5 text-xs font-medium text-rose-300">
                 {fieldErrors.location}
               </p>
             )}
@@ -373,9 +373,9 @@ export function ItemReportForm({
           <div>
             <label
               htmlFor={`${itemType}-report-date`}
-              className="block text-sm font-medium text-slate-700"
+              className="block text-sm font-medium text-slate-200"
             >
-              {copy.dateLabel} <span className="text-red-600">*</span>
+              {copy.dateLabel} <span className="text-rose-400">*</span>
             </label>
             <div className="relative mt-1.5">
               <Calendar
@@ -395,11 +395,11 @@ export function ItemReportForm({
                   clearFieldError('reportDate');
                 }}
                 aria-invalid={Boolean(fieldErrors.reportDate)}
-                className="w-full rounded-xl border border-slate-300 bg-white py-2.5 pr-3.5 pl-10 text-sm text-slate-900 focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 focus:outline-none disabled:cursor-not-allowed disabled:bg-slate-100"
+                className="rf-input w-full rounded-xl py-2.5 pr-3.5 pl-10 text-sm"
               />
             </div>
             {fieldErrors.reportDate && (
-              <p className="mt-1.5 text-xs font-medium text-red-600">
+              <p className="mt-1.5 text-xs font-medium text-rose-300">
                 {fieldErrors.reportDate}
               </p>
             )}
@@ -409,9 +409,9 @@ export function ItemReportForm({
         <div>
           <label
             htmlFor={`${itemType}-description`}
-            className="block text-sm font-medium text-slate-700"
+            className="block text-sm font-medium text-slate-200"
           >
-            {copy.descriptionLabel} <span className="text-red-600">*</span>
+            {copy.descriptionLabel} <span className="text-rose-400">*</span>
           </label>
           <textarea
             id={`${itemType}-description`}
@@ -426,10 +426,10 @@ export function ItemReportForm({
             }}
             placeholder={copy.descriptionPlaceholder}
             aria-invalid={Boolean(fieldErrors.description)}
-            className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 focus:outline-none disabled:cursor-not-allowed disabled:bg-slate-100"
+            className="rf-input mt-1.5 w-full rounded-xl px-3.5 py-2.5 text-sm"
           />
           {fieldErrors.description && (
-            <p className="mt-1.5 text-xs font-medium text-red-600">
+            <p className="mt-1.5 text-xs font-medium text-rose-300">
               {fieldErrors.description}
             </p>
           )}
@@ -441,7 +441,7 @@ export function ItemReportForm({
               type="button"
               onClick={onCancel}
               disabled={submitting}
-              className="cursor-pointer rounded-xl border border-slate-300 bg-white px-5 py-2.5 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
+              className="cursor-pointer rounded-xl border border-white/15 bg-white/5 px-5 py-2.5 text-sm font-semibold text-slate-200 transition-colors hover:bg-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 disabled:cursor-not-allowed disabled:opacity-60"
             >
               Cancel
             </button>
@@ -449,7 +449,7 @@ export function ItemReportForm({
           <button
             type="submit"
             disabled={submitting}
-            className={`inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-70 ${copy.submitClass}`}
+            className={`inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl px-6 py-2.5 text-sm font-semibold text-white transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950 disabled:cursor-not-allowed disabled:opacity-70 ${copy.submitClass}`}
           >
             {submitting && (
               <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
