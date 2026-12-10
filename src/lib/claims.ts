@@ -129,15 +129,23 @@ export async function withdrawPendingClaim(
     return { error: 'Please sign in to withdraw a claim.' };
   }
 
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from('claims')
     .delete()
     .eq('id', claimId)
     .eq('claimant_id', user.id)
-    .eq('status', 'pending');
+    .eq('status', 'pending')
+    .select('id');
 
   if (error) {
     return { error: error.message };
+  }
+
+  if (!data || data.length === 0) {
+    return {
+      error:
+        'This claim can no longer be withdrawn because it is no longer pending.',
+    };
   }
 
   return { error: null };

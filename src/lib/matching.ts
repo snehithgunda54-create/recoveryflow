@@ -80,6 +80,8 @@ const WEIGHTS = {
 } as const;
 
 const MIN_MATCH_SCORE = 30;
+const MIN_TYPO_LENGTH = 6;
+const MIN_TYPO_DICE = 0.75;
 
 function normalizeText(value: string): string {
   return value
@@ -89,11 +91,37 @@ function normalizeText(value: string): string {
     .trim();
 }
 
+export function resolveSynonym(
+  token: string,
+  synonyms: Record<string, string> = CAMPUS_SYNONYMS,
+): string {
+  let current = token;
+  const visited = new Set<string>([current]);
+
+  while (Object.prototype.hasOwnProperty.call(synonyms, current)) {
+    const next = synonyms[current];
+    if (!next || visited.has(next)) {
+      break;
+    }
+    visited.add(next);
+    current = next;
+  }
+
+  return current;
+}
+
 function stemToken(token: string): string {
   if (token.length > 4 && token.endsWith('ies')) {
     return `${token.slice(0, -3)}y`;
   }
-  if (token.length > 4 && token.endsWith('es')) {
+  if (
+    token.length > 4 &&
+    (token.endsWith('ches') ||
+      token.endsWith('shes') ||
+      token.endsWith('xes') ||
+      token.endsWith('sses') ||
+      token.endsWith('zzes'))
+  ) {
     return token.slice(0, -2);
   }
   if (token.length > 3 && token.endsWith('s') && !token.endsWith('ss')) {
@@ -109,10 +137,11 @@ function tokenize(value: string): string[] {
   const tokens: string[] = [];
   for (const raw of normalized.split(' ')) {
     if (!raw || STOP_WORDS.has(raw)) continue;
-    const mapped = CAMPUS_SYNONYMS[raw] ?? raw;
+    const mapped = resolveSynonym(raw);
     for (const part of mapped.split(' ')) {
       if (part && !STOP_WORDS.has(part)) {
-        tokens.push(stemToken(part));
+        const resolvedPart = resolveSynonym(part);
+        tokens.push(stemToken(resolvedPart));
       }
     }
   }
@@ -191,14 +220,29 @@ function computeFieldSimilarity(
   }
 
   const dice = computeBigramDice(a, b);
-  if (tokenResult.sharedTokens.length === 0 && dice < 0.55) {
-    return { score: 0, sharedTokens: [] };
+
+  if (tokenResult.sharedTokens.length > 0) {
+    return {
+      score: Math.max(tokenResult.score, 0.7 * tokenResult.score + 0.3 * dice),
+      sharedTokens: tokenResult.sharedTokens,
+    };
   }
 
-  return {
-    score: Math.max(tokenResult.score, 0.7 * tokenResult.score + 0.3 * dice),
-    sharedTokens: tokenResult.sharedTokens,
-  };
+  const compactA = normalizeText(a).replace(/\s+/g, '');
+  const compactB = normalizeText(b).replace(/\s+/g, '');
+
+  if (
+    compactA.length >= MIN_TYPO_LENGTH &&
+    compactB.length >= MIN_TYPO_LENGTH &&
+    dice >= MIN_TYPO_DICE
+  ) {
+    return {
+      score: dice,
+      sharedTokens: [],
+    };
+  }
+
+  return { score: 0, sharedTokens: [] };
 }
 
 function getConfidenceLabel(score: number): MatchConfidence {

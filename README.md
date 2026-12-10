@@ -74,40 +74,70 @@ The database schema in `supabase/migrations/20261210000000_initial_schema.sql` e
 
 ```text
 recoveryflow/
+├── e2e/
+│   ├── helpers/
+│   │   ├── authHelpers.ts           # Reusable Playwright sign-in & reporting helpers
+│   │   ├── mockSupabase.ts          # Stateful in-memory Supabase auth/REST/RPC mock
+│   │   └── networkGuard.ts          # Fail-closed guard blocking external network calls
+│   ├── auth-and-reporting.spec.ts   # Auth persistence, sign-up, and reporting flows
+│   ├── matching-and-claims.spec.ts  # Multi-user matching, claims, withdrawal, privacy
+│   ├── responsive.spec.ts           # Mobile (375x812) and desktop (1280x800) layout checks
+│   ├── review-and-recovery.spec.ts  # Competing claim review, approval, and recovery
+│   └── smoke.spec.ts                # Public landing-page smoke and isolation test
 ├── public/
 │   └── favicon.svg                  # Application SVG favicon
 ├── src/
 │   ├── components/
 │   │   ├── AuthForm.tsx             # Email/password Sign In & Sign Up form
+│   │   ├── AuthForm.test.tsx        # Unit/component tests for AuthForm
 │   │   ├── AuthModal.tsx            # Accessible modal wrapper for authentication
+│   │   ├── AuthModal.test.tsx       # Component tests for AuthModal
 │   │   ├── ClaimDetailsShared.tsx   # Shared claim status badges & answer renderer
+│   │   ├── ClaimDetailsShared.test.tsx # Tests for claim badges and answer views
 │   │   ├── ClaimModal.tsx           # Private ownership-verification claim modal
+│   │   ├── ClaimModal.test.tsx      # Component tests for ClaimModal
 │   │   ├── Dashboard.tsx            # Authenticated workspace orchestrating Phases 1–3
+│   │   ├── Dashboard.test.tsx       # Component tests for Dashboard data & errors
 │   │   ├── Hero.tsx                 # Public landing hero with Lost/Found CTAs
 │   │   ├── HowItWorks.tsx           # 3-step campus recovery overview
 │   │   ├── IncomingClaimsSection.tsx# Owner claim review (Approve / Reject via RPC)
+│   │   ├── IncomingClaimsSection.test.tsx # Component tests for IncomingClaimsSection
 │   │   ├── ItemReportForm.tsx       # Shared Lost/Found validated reporting form
+│   │   ├── ItemReportForm.test.tsx  # Component tests for ItemReportForm
 │   │   ├── MatchSuggestions.tsx     # Side-by-side Lost vs Found possible matches
+│   │   ├── MatchSuggestions.test.tsx# Component tests for MatchSuggestions
 │   │   ├── MyClaimsSection.tsx      # Claimant tracking & pending claim withdrawal
+│   │   ├── MyClaimsSection.test.tsx # Component tests for MyClaimsSection
 │   │   ├── Navbar.tsx               # Responsive sticky navigation bar
+│   │   ├── Navbar.test.tsx          # Component tests for Navbar
 │   │   ├── RecoverySection.tsx      # Owner claimed/recovered tracking & completion RPC
+│   │   ├── RecoverySection.test.tsx # Component tests for RecoverySection
 │   │   ├── ReportCard.tsx           # Individual Lost/Found report card
 │   │   ├── ReportFoundItemForm.tsx  # Found item form wrapper
 │   │   ├── ReportLostItemForm.tsx   # Lost item form wrapper
-│   │   └── ReportsList.tsx          # Filtered reports feed (All / Lost / Found)
+│   │   ├── ReportsList.tsx          # Filtered reports feed (All / Lost / Found)
+│   │   └── ReportsList.test.tsx     # Component tests for ReportsList
 │   ├── data/
 │   │   └── recoverySteps.ts         # Content for the How It Works section
 │   ├── hooks/
-│   │   └── useAuth.ts               # Supabase session restoration & auth listener
+│   │   ├── useAuth.ts               # Supabase session restoration & auth listener
+│   │   └── useAuth.test.ts          # Hook tests for useAuth session lifecycle
 │   ├── lib/
 │   │   ├── claims.ts                # Claims & recovery Supabase queries/RPC calls
+│   │   ├── claims.test.ts           # Unit tests for claims service functions
 │   │   ├── items.ts                 # Item creation & fetching helpers
+│   │   ├── items.test.ts            # Unit tests for item service functions
 │   │   ├── matching.ts              # Client-side text-similarity matching engine
-│   │   └── supabase.ts              # Typed Supabase client initialization
+│   │   ├── matching.test.ts         # Unit tests for matching normalization & scoring
+│   │   ├── supabase.ts              # Typed Supabase client initialization
+│   │   └── supabase.test.ts         # Unit tests for Supabase env validation
+│   ├── test/
+│   │   └── setup.ts                 # Vitest DOM matcher setup and test cleanup
 │   ├── types/
 │   │   ├── claim.ts                 # Claim & verification answer TypeScript types
 │   │   └── item.ts                  # Item & category TypeScript types
 │   ├── App.tsx                      # Root application shell (public vs authenticated view)
+│   ├── App.test.tsx                 # Component tests for App routing & auth states
 │   ├── index.css                    # Tailwind CSS entry & base typography
 │   ├── main.tsx                     # React entry point
 │   └── vite-env.d.ts                # Vite client type declarations
@@ -115,13 +145,15 @@ recoveryflow/
 │   └── migrations/
 │       └── 20261210000000_initial_schema.sql
 ├── .env.example                     # Environment variable template
-├── .gitignore                       # Git ignore rules protecting .env files
+├── .gitignore                       # Git ignore rules protecting .env files & artifacts
 ├── index.html                       # Root HTML document
 ├── package.json                     # Dependencies and npm scripts
+├── playwright.config.ts             # Playwright E2E configuration (--mode test)
 ├── tsconfig.json                    # TypeScript project references
 ├── tsconfig.app.json                # App TypeScript configuration
-├── tsconfig.node.json               # Vite config TypeScript configuration
-└── vite.config.ts                   # Vite configuration
+├── tsconfig.node.json               # Vite/Vitest/Playwright TypeScript configuration
+├── vite.config.ts                   # Vite configuration
+└── vitest.config.ts                 # Vitest & V8 coverage configuration
 ```
 
 ---
@@ -166,10 +198,27 @@ VITE_SUPABASE_ANON_KEY=your-supabase-anon-or-publishable-key
 2. Run the contents of `supabase/migrations/20261210000000_initial_schema.sql` to create the `private` schema, `profiles`, `items`, and `claims` tables, indexes, RLS policies, and `SECURITY DEFINER` functions.
 3. In **Authentication → Providers**, ensure **Email** authentication is enabled. (If testing locally without configuring custom SMTP, review your project's email confirmation settings under **Authentication → Providers → Email**.)
 
+### 5. Automated Testing Setup (Fresh Clone)
+All unit, component, and end-to-end tests are isolated from production Supabase:
+
+- **Unit & component tests (Vitest):** `vitest.config.ts` supplies dummy test environment variables automatically and uses mocked Supabase/service calls, so `npm run test` works immediately after `npm install`.
+- **End-to-end tests (Playwright):**
+  1. Install the Chromium browser used by Playwright once after `npm install`:
+     ```bash
+     npx playwright install chromium
+     ```
+  2. Create a local `.env.test` file in the project root (`.gitignore` excludes `.env.test` via `.env.*`) containing **only dummy, non-production test values** so Vite (`--mode test`) overrides any `.env.local` values and never points to a real Supabase project:
+     ```env
+     VITE_SUPABASE_URL=https://e2e.supabase.invalid
+     VITE_SUPABASE_ANON_KEY=e2e-anon-key-not-for-production
+     ```
+     > **Security:** Never place real Supabase project URLs, anon keys, `service_role` keys, or real user credentials in `.env.test`. The dummy `.invalid` origin is intercepted locally by `e2e/helpers/mockSupabase.ts`, while `e2e/helpers/networkGuard.ts` aborts unexpected external network requests.
+
 ---
 
 ## Commands
 
+### Development & Build
 - **Start local development server:**
   ```bash
   npm run dev
@@ -186,6 +235,28 @@ VITE_SUPABASE_ANON_KEY=your-supabase-anon-or-publishable-key
   ```bash
   npm run preview
   ```
+
+### Automated Testing
+- **Run unit and component tests once (`Vitest`):**
+  ```bash
+  npm run test
+  ```
+  Executes all `src/**/*.test.{ts,tsx}` suites in a `jsdom` environment with locally scoped mocks (`vitest.config.ts`).
+- **Run unit and component tests in watch mode:**
+  ```bash
+  npm run test:watch
+  ```
+  Re-runs affected Vitest unit and component tests automatically during development.
+- **Run tests with V8 code coverage:**
+  ```bash
+  npm run test:coverage
+  ```
+  Generates terminal, HTML, and LCOV coverage reports in `coverage/` (Git-ignored) across `src/` while excluding test files and config files.
+- **Run Playwright end-to-end tests (`Chromium`):**
+  ```bash
+  npm run test:e2e
+  ```
+  Starts Vite in `--mode test` on `http://127.0.0.1:5174` using `.env.test` and runs multi-user, RLS-rule, and responsive browser flows in `e2e/` against the stateful in-memory mock backend.
 
 ---
 
