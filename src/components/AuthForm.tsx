@@ -7,10 +7,13 @@ import {
   Loader2,
   Lock,
   Mail,
+  User,
 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 
 export type AuthMode = 'signin' | 'signup';
+
+const USERNAME_PATTERN = /^[A-Za-z0-9_.-]{3,30}$/;
 
 interface AuthFormProps {
   mode: AuthMode;
@@ -37,6 +40,16 @@ function formatAuthError(message: string): string {
   if (normalized.includes('unable to validate email address')) {
     return 'Please enter a valid email address.';
   }
+  if (
+    normalized.includes('idx_profiles_username_unique') ||
+    (normalized.includes('username') &&
+      (normalized.includes('duplicate') || normalized.includes('already')))
+  ) {
+    return 'This username is already taken. Please choose a different username.';
+  }
+  if (normalized.includes('profiles_username_format')) {
+    return 'Username must be 3–30 characters using only letters, numbers, underscores, periods, and hyphens.';
+  }
 
   return message;
 }
@@ -47,6 +60,7 @@ export function AuthForm({
   contextPrompt,
   onSuccess,
 }: AuthFormProps) {
+  const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -67,14 +81,35 @@ export function AuthForm({
     setErrorMessage(null);
     setInfoMessage(null);
 
+    const trimmedUsername = username.trim();
     const trimmedEmail = email.trim();
-    if (!trimmedEmail || !password) {
-      setErrorMessage('Please enter both your email address and password.');
-      return;
-    }
 
-    if (isSignUp && password.length < 6) {
-      setErrorMessage('Password must be at least 6 characters long.');
+    if (isSignUp) {
+      if (!trimmedUsername || !trimmedEmail || !password) {
+        setErrorMessage(
+          'Please enter your username, email address, and password.',
+        );
+        return;
+      }
+
+      if (trimmedUsername.length < 3 || trimmedUsername.length > 30) {
+        setErrorMessage('Username must be between 3 and 30 characters.');
+        return;
+      }
+
+      if (!USERNAME_PATTERN.test(trimmedUsername)) {
+        setErrorMessage(
+          'Username may only contain letters, numbers, underscores, periods, and hyphens.',
+        );
+        return;
+      }
+
+      if (password.length < 6) {
+        setErrorMessage('Password must be at least 6 characters long.');
+        return;
+      }
+    } else if (!trimmedEmail || !password) {
+      setErrorMessage('Please enter both your email address and password.');
       return;
     }
 
@@ -85,6 +120,11 @@ export function AuthForm({
         const { data, error } = await supabase.auth.signUp({
           email: trimmedEmail,
           password,
+          options: {
+            data: {
+              username: trimmedUsername,
+            },
+          },
         });
 
         if (error) {
@@ -197,6 +237,40 @@ export function AuthForm({
       )}
 
       <form onSubmit={handleSubmit} className="mt-5 space-y-4" noValidate>
+        {isSignUp && (
+          <div>
+            <label
+              htmlFor="auth-username"
+              className="block text-sm font-medium text-slate-200"
+            >
+              Username
+            </label>
+            <div className="relative mt-1.5">
+              <User
+                className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-400"
+                aria-hidden="true"
+              />
+              <input
+                id="auth-username"
+                type="text"
+                name="username"
+                autoComplete="username"
+                required
+                minLength={3}
+                maxLength={30}
+                disabled={submitting}
+                value={username}
+                onChange={(event) => setUsername(event.target.value)}
+                placeholder="e.g., alex_rivera"
+                className="rf-input w-full rounded-xl py-2.5 pr-3.5 pl-10 text-sm"
+              />
+            </div>
+            <p className="mt-1 text-xs text-slate-400">
+              3–30 characters: letters, numbers, underscores, periods, and hyphens.
+            </p>
+          </div>
+        )}
+
         <div>
           <label
             htmlFor="auth-email"

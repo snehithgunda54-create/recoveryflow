@@ -12,6 +12,10 @@ import {
 import { fetchVisibleClaims } from '../lib/claims';
 import { fetchAvailableItems, fetchMyItems } from '../lib/items';
 import { findPossibleMatches } from '../lib/matching';
+import {
+  resolveUserDisplayName,
+  type UserProfile,
+} from '../lib/userDisplayName';
 import type { ClaimRecord, ClaimStatus } from '../types/claim';
 import type { AvailableItem, ItemRecord } from '../types/item';
 import { ClaimModal } from './ClaimModal';
@@ -26,12 +30,14 @@ import { TiltCard } from './ui/TiltCard';
 
 interface DashboardProps {
   user: User;
+  profile?: UserProfile | null;
   onSignOut: () => Promise<{ error: string | null }>;
 }
 
 type SelectedAction = 'lost' | 'found' | null;
 
-export function Dashboard({ user, onSignOut }: DashboardProps) {
+export function Dashboard({ user, profile, onSignOut }: DashboardProps) {
+  const displayName = resolveUserDisplayName(user, profile);
   const [signingOut, setSigningOut] = useState(false);
   const [signOutError, setSignOutError] = useState<string | null>(null);
   const [selectedAction, setSelectedAction] = useState<SelectedAction>(null);
@@ -154,10 +160,11 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
             </div>
 
             <h1 className="mt-4 text-2xl font-bold tracking-tight text-white sm:text-3xl">
-              Welcome,{' '}
+              Hello,{' '}
               <span className="break-all bg-gradient-to-r from-blue-300 to-cyan-200 bg-clip-text text-transparent">
-                {user.email ?? 'Campus Member'}
+                {displayName}
               </span>
+              !
             </h1>
 
             <p className="mt-2 text-sm leading-relaxed text-slate-300 sm:text-base">

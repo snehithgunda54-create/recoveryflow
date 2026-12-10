@@ -1,10 +1,13 @@
 import { useEffect, useState } from 'react';
 import type { Session, User } from '@supabase/supabase-js';
+import { fetchOwnProfile } from '../lib/profile';
 import { supabase } from '../lib/supabase';
+import { getNonEmptyString, type UserProfile } from '../lib/userDisplayName';
 
 interface UseAuthResult {
   session: Session | null;
   user: User | null;
+  profile: UserProfile | null;
   loading: boolean;
   authError: string | null;
   signOut: () => Promise<{ error: string | null }>;
@@ -12,6 +15,7 @@ interface UseAuthResult {
 
 export function useAuth(): UseAuthResult {
   const [session, setSession] = useState<Session | null>(null);
+  const [profile, setProfile] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
   const [authError, setAuthError] = useState<string | null>(null);
 
@@ -49,6 +53,36 @@ export function useAuth(): UseAuthResult {
     };
   }, []);
 
+  const currentUser = session?.user ?? null;
+  const userId = currentUser?.id ?? null;
+  const metadataUsername = getNonEmptyString(
+    currentUser?.user_metadata?.username,
+  );
+
+  useEffect(() => {
+    let cancelled = false;
+
+    setProfile(null);
+
+    if (!userId || metadataUsername) {
+      return;
+    }
+
+    async function loadProfile() {
+      if (!userId) return;
+      const loadedProfile = await fetchOwnProfile(userId);
+      if (!cancelled) {
+        setProfile(loadedProfile);
+      }
+    }
+
+    loadProfile();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [userId, metadataUsername]);
+
   async function signOut(): Promise<{ error: string | null }> {
     const { error } = await supabase.auth.signOut();
     if (error) {
@@ -59,7 +93,8 @@ export function useAuth(): UseAuthResult {
 
   return {
     session,
-    user: session?.user ?? null,
+    user: currentUser,
+    profile,
     loading,
     authError,
     signOut,

@@ -71,10 +71,13 @@ describe('Navbar', () => {
     expect(onOpenSignUp).toHaveBeenCalledTimes(1);
   });
 
-  it('shows authenticated navigation with user email and omits guest auth controls', () => {
+  it('displays registered username instead of email when username is available', () => {
     render(
       <Navbar
-        user={makeUser({ email: 'bob@campus.edu' })}
+        user={makeUser({
+          email: 'harsha@campus.edu',
+          user_metadata: { username: 'Harsha' },
+        })}
         authLoading={false}
         onOpenSignIn={vi.fn()}
         onOpenSignUp={vi.fn()}
@@ -82,7 +85,8 @@ describe('Navbar', () => {
       />,
     );
 
-    expect(screen.getByText('bob@campus.edu')).toBeInTheDocument();
+    expect(screen.getByText('Harsha')).toBeInTheDocument();
+    expect(screen.queryByText('harsha@campus.edu')).not.toBeInTheDocument();
     expect(
       screen.getByRole('button', { name: 'Sign Out' }),
     ).toBeInTheDocument();
@@ -95,6 +99,49 @@ describe('Navbar', () => {
     expect(
       screen.queryByRole('button', { name: 'Sign Up' }),
     ).not.toBeInTheDocument();
+  });
+
+  it('falls back to profile username, full_name, then email for older accounts', () => {
+    const { rerender } = render(
+      <Navbar
+        user={makeUser({ email: 'bob@campus.edu' })}
+        profile={{ username: 'BobCampus', full_name: 'Bob Smith' }}
+        authLoading={false}
+        onOpenSignIn={vi.fn()}
+        onOpenSignUp={vi.fn()}
+        onSignOut={vi.fn().mockResolvedValue({ error: null })}
+      />,
+    );
+
+    expect(screen.getByText('BobCampus')).toBeInTheDocument();
+    expect(screen.queryByText('bob@campus.edu')).not.toBeInTheDocument();
+
+    rerender(
+      <Navbar
+        user={makeUser({ email: 'bob@campus.edu' })}
+        profile={{ username: null, full_name: 'Bob Smith' }}
+        authLoading={false}
+        onOpenSignIn={vi.fn()}
+        onOpenSignUp={vi.fn()}
+        onSignOut={vi.fn().mockResolvedValue({ error: null })}
+      />,
+    );
+
+    expect(screen.getByText('Bob Smith')).toBeInTheDocument();
+    expect(screen.queryByText('bob@campus.edu')).not.toBeInTheDocument();
+
+    rerender(
+      <Navbar
+        user={makeUser({ email: 'bob@campus.edu' })}
+        profile={null}
+        authLoading={false}
+        onOpenSignIn={vi.fn()}
+        onOpenSignUp={vi.fn()}
+        onSignOut={vi.fn().mockResolvedValue({ error: null })}
+      />,
+    );
+
+    expect(screen.getByText('bob@campus.edu')).toBeInTheDocument();
   });
 
   it('calls onSignOut, displays "Signing out...", and disables the button while pending', async () => {

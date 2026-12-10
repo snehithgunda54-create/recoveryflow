@@ -174,7 +174,7 @@ describe('Dashboard', () => {
     render(<Dashboard user={makeUser()} onSignOut={vi.fn()} />);
 
     expect(
-      screen.getByRole('heading', { name: /Welcome,\s*alice@campus\.edu/i }),
+      screen.getByRole('heading', { name: /Hello,\s*alice@campus\.edu!/i }),
     ).toBeInTheDocument();
 
     await waitFor(() => {
@@ -587,5 +587,48 @@ describe('Dashboard', () => {
     expect(
       screen.queryByRole('button', { name: 'Submit Found Item Report' }),
     ).not.toBeInTheDocument();
+  });
+
+  it('greets the user as "Hello, <username>!" without exposing email when username or profile name exists', () => {
+    const { rerender } = render(
+      <Dashboard
+        user={makeUser({
+          email: 'harsha@campus.edu',
+          user_metadata: { username: 'Harsha' },
+        })}
+        onSignOut={vi.fn()}
+      />,
+    );
+
+    expect(
+      screen.getByRole('heading', { name: 'Hello, Harsha!' }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/harsha@campus\.edu/i)).not.toBeInTheDocument();
+
+    rerender(
+      <Dashboard
+        user={makeUser({ email: 'harsha@campus.edu' })}
+        profile={{ username: 'HarshaProfile', full_name: 'Harsha Reddy' }}
+        onSignOut={vi.fn()}
+      />,
+    );
+
+    expect(
+      screen.getByRole('heading', { name: 'Hello, HarshaProfile!' }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/harsha@campus\.edu/i)).not.toBeInTheDocument();
+
+    rerender(
+      <Dashboard
+        user={makeUser({ email: 'harsha@campus.edu' })}
+        profile={{ username: null, full_name: 'Harsha Reddy' }}
+        onSignOut={vi.fn()}
+      />,
+    );
+
+    expect(
+      screen.getByRole('heading', { name: 'Hello, Harsha Reddy!' }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/harsha@campus\.edu/i)).not.toBeInTheDocument();
   });
 });

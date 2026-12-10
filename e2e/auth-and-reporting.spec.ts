@@ -22,6 +22,7 @@ test.describe('Authentication and Lost/Found reporting', () => {
       .click();
 
     const dialog = page.getByRole('dialog');
+    await expect(dialog.getByLabel('Username')).toHaveCount(0);
     await dialog.getByLabel('Campus or personal email').fill('alice@campus.edu');
     await dialog.getByLabel('Password', { exact: true }).fill('wrongpass');
     await dialog.getByRole('button', { name: 'Sign In' }).click();
@@ -35,13 +36,13 @@ test.describe('Authentication and Lost/Found reporting', () => {
     await dialog.getByRole('button', { name: 'Sign In' }).click();
 
     await expect(
-      page.getByRole('heading', { name: /Welcome,\s*alice@campus\.edu/i }),
+      page.getByRole('heading', { name: /Hello,\s*alice@campus\.edu!/i }),
     ).toBeVisible();
 
     // 3. Session persists across full page reload
     await page.reload();
     await expect(
-      page.getByRole('heading', { name: /Welcome,\s*alice@campus\.edu/i }),
+      page.getByRole('heading', { name: /Hello,\s*alice@campus\.edu!/i }),
     ).toBeVisible();
 
     // 4. Create a Lost report
@@ -128,6 +129,14 @@ test.describe('Authentication and Lost/Found reporting', () => {
       .click();
 
     const dialogImmediate = pageImmediate.getByRole('dialog');
+    const signUpInputNames = await dialogImmediate
+      .locator('input')
+      .evaluateAll((inputs) =>
+        inputs.map((el) => el.getAttribute('name')),
+      );
+    expect(signUpInputNames).toEqual(['username', 'email', 'password']);
+
+    await dialogImmediate.getByLabel('Username').fill('  new_student  ');
     await dialogImmediate
       .getByLabel('Campus or personal email')
       .fill('newstudent@campus.edu');
@@ -138,9 +147,20 @@ test.describe('Authentication and Lost/Found reporting', () => {
 
     await expect(
       pageImmediate.getByRole('heading', {
-        name: /Welcome,\s*newstudent@campus\.edu/i,
+        name: 'Hello, new_student!',
       }),
     ).toBeVisible();
+    await expect(
+      pageImmediate
+        .getByRole('navigation', { name: 'Primary navigation' })
+        .getByText('new_student'),
+    ).toBeVisible();
+    await expect(
+      pageImmediate.getByText('newstudent@campus.edu'),
+    ).toHaveCount(0);
+    expect(
+      backend.profiles.find((p) => p.username === 'new_student'),
+    ).toBeTruthy();
     guardImmediate.assertNoBlockedRequests();
     await contextImmediate.close();
 
@@ -159,6 +179,7 @@ test.describe('Authentication and Lost/Found reporting', () => {
       .click();
 
     const dialogConfirm = pageConfirm.getByRole('dialog');
+    await dialogConfirm.getByLabel('Username').fill('pending.verify');
     await dialogConfirm
       .getByLabel('Campus or personal email')
       .fill('pendingverify@campus.edu');
@@ -170,6 +191,9 @@ test.describe('Authentication and Lost/Found reporting', () => {
     await expect(dialogConfirm.getByRole('status')).toContainText(
       'Confirmation email sent to pendingverify@campus.edu',
     );
+    expect(
+      backend.profiles.find((p) => p.username === 'pending.verify'),
+    ).toBeTruthy();
     guardConfirm.assertNoBlockedRequests();
     await contextConfirm.close();
   });
@@ -186,5 +210,72 @@ test.describe('Authentication and Lost/Found reporting', () => {
     await signInAs(page, 'bob@campus.edu', 'Password123!');
     expect(backend.sessions.size).toBe(1);
     guard.assertNoBlockedRequests();
+  });
+
+  test('displays profiles.username and full_name fallback without showing email when available', async ({
+    browser,
+  }) => {
+    const backend = createMockSupabaseBackend({
+      users: [
+        {
+          id: 'user-harsha',
+          email: 'harsha@campus.edu',
+          password: 'Password123!',
+          confirmed: true,
+        },
+        {
+          id: 'user-legacy',
+          email: 'legacy@campus.edu',
+          password: 'Password123!',
+          confirmed: true,
+        },
+      ],
+      profiles: [
+        {
+          id: 'user-harsha',
+          username: 'Harsha',
+          full_name: 'Harsha Reddy',
+          created_at: '2026-12-10T10:00:00Z',
+        },
+        {
+          id: 'user-legacy',
+          username: null,
+          full_name: 'Legacy Member',
+          created_at: '2026-12-10T10:00:00Z',
+        },
+      ],
+    });
+
+    const contextOne = await browser.newContext();
+    const guardOne = await attachNetworkGuard(contextOne, {
+      onSupabaseRequest: backend.handleRoute,
+    });
+    const pageOne = await contextOne.newPage();
+
+    await signInAs(pageOne, 'harsha@campus.edu', 'Password123!', 'Harsha');
+    await expect(
+      pageOne
+        .getByRole('navigation', { name: 'Primary navigation' })
+        .getByText('Harsha'),
+    ).toBeVisible();
+    await expect(pageOne.getByText('harsha@campus.edu')).toHaveCount(0);
+    guardOne.assertNoBlockedRequests();
+    await contextOne.close();
+
+    const contextTwo = await browser.newContext();
+    const guardTwo = await attachNetworkGuard(contextTwo, {
+      onSupabaseRequest: backend.handleRoute,
+    });
+    const pageTwo = await contextTwo.newPage();
+
+    await signInAs(
+      pageTwo,
+      'legacy@campus.edu',
+      'Password123!',
+      'Legacy Member',
+    );
+    await expect(pageTwo.getByText('legacy@campus.edu')).toHaveCount(0);
+    guardTwo.assertNoBlockedRequests();
+    await contextTwo.close();
   });
 });

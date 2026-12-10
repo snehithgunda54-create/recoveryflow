@@ -7,6 +7,14 @@ export interface MockUser {
   email: string;
   password: string;
   confirmed: boolean;
+  username?: string | null;
+}
+
+export interface MockProfile {
+  id: string;
+  full_name: string | null;
+  username: string | null;
+  created_at: string;
 }
 
 export interface MockSessionEntry {
@@ -19,6 +27,7 @@ export interface MockSessionEntry {
 export interface CreateMockSupabaseOptions {
   emailConfirmationRequired?: boolean;
   users?: MockUser[];
+  profiles?: MockProfile[];
   items?: ItemRecord[];
   claims?: ClaimRecord[];
 }
@@ -68,7 +77,7 @@ function toGoTrueUser(user: MockUser, hasIdentity = true) {
     email: user.email,
     email_confirmed_at: user.confirmed ? '2026-12-10T10:00:00Z' : null,
     app_metadata: { provider: 'email', providers: ['email'] },
-    user_metadata: {},
+    user_metadata: user.username ? { username: user.username } : {},
     identities: hasIdentity
       ? [
           {
@@ -115,6 +124,14 @@ export function createMockSupabaseBackend(
   }
 
   const sessions = new Map<string, MockSessionEntry>();
+  const profiles: MockProfile[] = options.profiles
+    ? [...options.profiles]
+    : Array.from(users.values()).map((user) => ({
+        id: user.id,
+        full_name: null,
+        username: user.username ?? null,
+        created_at: '2026-12-10T10:00:00Z',
+      }));
   const items: ItemRecord[] = [...(options.items ?? [])];
   const claims: ClaimRecord[] = [...(options.claims ?? [])];
 
@@ -210,11 +227,43 @@ export function createMockSupabaseBackend(
       const body = parseJsonBody(request);
       const email = typeof body.email === 'string' ? body.email.trim() : '';
       const password = typeof body.password === 'string' ? body.password : '';
+      const metadata =
+        body.data && typeof body.data === 'object'
+          ? (body.data as Record<string, unknown>)
+          : undefined;
+      const rawUsername =
+        typeof metadata?.username === 'string' ? metadata.username.trim() : '';
+      const username = rawUsername.length > 0 ? rawUsername : null;
 
       if (!email || password.length < 6) {
         await jsonResponse(route, 422, {
           code: 'weak_password',
           message: 'Password should be at least 6 characters.',
+        });
+        return true;
+      }
+
+      if (username !== null && !/^[A-Za-z0-9_.-]{3,30}$/.test(username)) {
+        await jsonResponse(route, 422, {
+          code: 'unexpected_failure',
+          message:
+            'new row for relation "profiles" violates check constraint "profiles_username_format"',
+        });
+        return true;
+      }
+
+      if (
+        username !== null &&
+        profiles.some(
+          (p) =>
+            p.username !== null &&
+            p.username.toLowerCase() === username.toLowerCase(),
+        )
+      ) {
+        await jsonResponse(route, 422, {
+          code: 'unexpected_failure',
+          message:
+            'duplicate key value violates unique constraint "idx_profiles_username_unique"',
         });
         return true;
       }
@@ -239,8 +288,15 @@ export function createMockSupabaseBackend(
         email,
         password,
         confirmed: !emailConfirmationRequired,
+        username,
       };
       users.set(newUser.id, newUser);
+      profiles.push({
+        id: newUser.id,
+        full_name: null,
+        username,
+        created_at: nextTimestamp(),
+      });
 
       if (emailConfirmationRequired) {
         await jsonResponse(route, 200, {
@@ -351,6 +407,35 @@ export function createMockSupabaseBackend(
     const method = request.method();
     const path = url.pathname;
     const caller = resolveCallerUser(request);
+
+    if (path === '/rest/v1/profiles' && method === 'GET') {
+      if (!caller) {
+        await jsonResponse(route, 401, {
+          code: '42501',
+          message: 'Authentication required',
+          details: null,
+          hint: null,
+        });
+        return true;
+      }
+
+      const idFilter = parseEqFilter(url.searchParams, 'id');
+      const ownProfiles = profiles
+        .filter((profile) => {
+          if (profile.id !== caller.id) return false;
+          if (idFilter && profile.id !== idFilter) return false;
+          return true;
+        })
+        .map((profile) => ({
+          id: profile.id,
+          username: profile.username,
+          full_name: profile.full_name,
+          created_at: profile.created_at,
+        }));
+
+      await jsonResponse(route, 200, ownProfiles);
+      return true;
+    }
 
     if (path === '/rest/v1/rpc/get_available_items' && method === 'POST') {
       if (!caller) {
@@ -830,6 +915,7 @@ export function createMockSupabaseBackend(
 
   return {
     users,
+    profiles,
     sessions,
     items,
     claims,

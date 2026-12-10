@@ -4,6 +4,7 @@ export async function signInAs(
   page: Page,
   email: string,
   password: string,
+  expectedGreetingName = email,
 ): Promise<void> {
   await page.goto('/');
   await page
@@ -19,7 +20,9 @@ export async function signInAs(
   await dialog.getByRole('button', { name: 'Sign In' }).click();
 
   await expect(
-    page.getByRole('heading', { name: new RegExp(`Welcome,\\s*${email}`, 'i') }),
+    page.getByRole('heading', {
+      name: new RegExp(`Hello,\\s*${expectedGreetingName}!`, 'i'),
+    }),
   ).toBeVisible();
 }
 

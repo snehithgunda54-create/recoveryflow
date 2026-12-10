@@ -10,7 +10,7 @@ import { Navbar } from './components/Navbar';
 import { useAuth } from './hooks/useAuth';
 
 export function App() {
-  const { user, loading, authError, signOut } = useAuth();
+  const { user, profile, loading, authError, signOut } = useAuth();
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [authMode, setAuthMode] = useState<AuthMode>('signin');
   const [authPrompt, setAuthPrompt] = useState<string | null>(null);
@@ -32,6 +32,7 @@ export function App() {
         <div className="relative z-10 flex min-h-screen flex-col">
           <Navbar
             user={user}
+            profile={profile}
             authLoading={loading}
             onOpenSignIn={() => openAuth('signin')}
             onOpenSignUp={() => openAuth('signup')}
@@ -67,7 +68,7 @@ export function App() {
                 </p>
               </div>
             ) : user ? (
-              <Dashboard user={user} onSignOut={signOut} />
+              <Dashboard user={user} profile={profile} onSignOut={signOut} />
             ) : (
               <>
                 <Hero

@@ -7,13 +7,19 @@ type AuthStateCallback = (
   session: Session | null,
 ) => void;
 
-const { mockGetSession, mockOnAuthStateChange, mockSignOut, mockUnsubscribe } =
-  vi.hoisted(() => ({
-    mockGetSession: vi.fn(),
-    mockOnAuthStateChange: vi.fn(),
-    mockSignOut: vi.fn(),
-    mockUnsubscribe: vi.fn(),
-  }));
+const {
+  mockGetSession,
+  mockOnAuthStateChange,
+  mockSignOut,
+  mockUnsubscribe,
+  mockFetchOwnProfile,
+} = vi.hoisted(() => ({
+  mockGetSession: vi.fn(),
+  mockOnAuthStateChange: vi.fn(),
+  mockSignOut: vi.fn(),
+  mockUnsubscribe: vi.fn(),
+  mockFetchOwnProfile: vi.fn(),
+}));
 
 vi.mock('../lib/supabase', () => ({
   supabase: {
@@ -25,10 +31,19 @@ vi.mock('../lib/supabase', () => ({
   },
 }));
 
+vi.mock('../lib/profile', () => ({
+  fetchOwnProfile: mockFetchOwnProfile,
+}));
+
 import { useAuth } from './useAuth';
 
 function buildSession(
-  overrides: { userId?: string; email?: string; accessToken?: string } = {},
+  overrides: {
+    userId?: string;
+    email?: string;
+    accessToken?: string;
+    username?: string;
+  } = {},
 ): Session {
   const userId = overrides.userId ?? 'user-1';
   const email = overrides.email ?? 'alice@campus.edu';
@@ -39,7 +54,7 @@ function buildSession(
     role: 'authenticated',
     email,
     app_metadata: { provider: 'email', providers: ['email'] },
-    user_metadata: {},
+    user_metadata: overrides.username ? { username: overrides.username } : {},
     created_at: '2026-12-10T10:00:00Z',
   } as User;
 
@@ -76,6 +91,7 @@ describe('useAuth', () => {
     });
 
     mockSignOut.mockResolvedValue({ error: null });
+    mockFetchOwnProfile.mockResolvedValue(null);
   });
 
   it('restores an existing session on mount and sets loading to false', async () => {
@@ -219,5 +235,48 @@ describe('useAuth', () => {
 
     expect(result.current.session).toBeNull();
     expect(result.current.user).toBeNull();
+    expect(result.current.profile).toBeNull();
+  });
+
+  it('loads profile fallback when user_metadata.username is missing and skips fetch when present', async () => {
+    mockFetchOwnProfile.mockResolvedValueOnce({
+      username: 'Harsha',
+      full_name: null,
+    });
+    const legacySession = buildSession({
+      userId: 'user-legacy',
+      email: 'harsha@campus.edu',
+    });
+    mockGetSession.mockResolvedValueOnce({
+      data: { session: legacySession },
+      error: null,
+    });
+
+    const { result } = renderHook(() => useAuth());
+
+    await waitFor(() => {
+      expect(result.current.profile).toEqual({
+        username: 'Harsha',
+        full_name: null,
+      });
+    });
+    expect(mockFetchOwnProfile).toHaveBeenCalledWith('user-legacy');
+
+    mockFetchOwnProfile.mockClear();
+    const metadataSession = buildSession({
+      userId: 'user-meta',
+      email: 'meta@campus.edu',
+      username: 'meta_user',
+    });
+
+    act(() => {
+      capturedAuthCallback?.('SIGNED_IN', metadataSession);
+    });
+
+    await waitFor(() => {
+      expect(result.current.user?.id).toBe('user-meta');
+    });
+    expect(result.current.profile).toBeNull();
+    expect(mockFetchOwnProfile).not.toHaveBeenCalled();
   });
 });

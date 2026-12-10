@@ -67,6 +67,7 @@ describe('AuthForm', () => {
     const user = userEvent.setup();
     render(<ControlledAuthForm initialMode="signup" />);
 
+    await user.type(screen.getByLabelText('Username'), 'campus_user');
     await user.type(
       screen.getByLabelText('Campus or personal email'),
       'student@university.edu',
@@ -114,7 +115,7 @@ describe('AuthForm', () => {
     expect(onSuccess).toHaveBeenCalledTimes(1);
   });
 
-  it('handles sign-up with immediate session and calls onSuccess', async () => {
+  it('handles sign-up with immediate session, trims username, and calls onSuccess', async () => {
     const user = userEvent.setup();
     const onSuccess = vi.fn();
 
@@ -125,6 +126,7 @@ describe('AuthForm', () => {
 
     render(<ControlledAuthForm initialMode="signup" onSuccess={onSuccess} />);
 
+    await user.type(screen.getByLabelText('Username'), '  alex_rivera.9  ');
     await user.type(
       screen.getByLabelText('Campus or personal email'),
       'new@university.edu',
@@ -135,6 +137,11 @@ describe('AuthForm', () => {
     expect(mockSignUp).toHaveBeenCalledWith({
       email: 'new@university.edu',
       password: 'password123',
+      options: {
+        data: {
+          username: 'alex_rivera.9',
+        },
+      },
     });
     expect(onSuccess).toHaveBeenCalledTimes(1);
   });
@@ -154,6 +161,7 @@ describe('AuthForm', () => {
     render(<ControlledAuthForm initialMode="signup" onSuccess={onSuccess} />);
 
     const passwordInput = screen.getByLabelText('Password');
+    await user.type(screen.getByLabelText('Username'), 'verify-user');
     await user.type(
       screen.getByLabelText('Campus or personal email'),
       'verify@university.edu',
@@ -181,6 +189,7 @@ describe('AuthForm', () => {
 
     render(<ControlledAuthForm initialMode="signup" />);
 
+    await user.type(screen.getByLabelText('Username'), 'existing_user');
     await user.type(
       screen.getByLabelText('Campus or personal email'),
       'existing@university.edu',
@@ -338,6 +347,7 @@ describe('AuthForm', () => {
 
     render(<ControlledAuthForm initialMode="signup" />);
 
+    await user.type(screen.getByLabelText('Username'), 'campus_member');
     await user.type(
       screen.getByLabelText('Campus or personal email'),
       'existing@university.edu',
@@ -347,6 +357,103 @@ describe('AuthForm', () => {
 
     expect(screen.getByRole('alert')).toHaveTextContent(
       'An account with this email already exists. Try signing in instead.',
+    );
+  });
+
+  it('renders Username, Email, and Password in exact order for Sign Up, and only Email and Password for Sign In', async () => {
+    const user = userEvent.setup();
+    const { container } = render(<ControlledAuthForm initialMode="signin" />);
+
+    const signInInputs = Array.from(container.querySelectorAll('input')).map(
+      (input) => input.getAttribute('name'),
+    );
+    expect(signInInputs).toEqual(['email', 'password']);
+    expect(screen.queryByLabelText('Username')).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('tab', { name: 'Create Account' }));
+
+    const signUpInputs = Array.from(container.querySelectorAll('input')).map(
+      (input) => input.getAttribute('name'),
+    );
+    expect(signUpInputs).toEqual(['username', 'email', 'password']);
+
+    await user.click(screen.getByRole('tab', { name: 'Sign In' }));
+    const switchedBackInputs = Array.from(
+      container.querySelectorAll('input'),
+    ).map((input) => input.getAttribute('name'));
+    expect(switchedBackInputs).toEqual(['email', 'password']);
+  });
+
+  it('validates missing, out-of-range, and invalid-character usernames during Sign Up', async () => {
+    const user = userEvent.setup();
+    render(<ControlledAuthForm initialMode="signup" />);
+
+    const usernameInput = screen.getByLabelText('Username');
+    await user.type(
+      screen.getByLabelText('Campus or personal email'),
+      'student@university.edu',
+    );
+    await user.type(screen.getByLabelText('Password'), 'password123');
+
+    // Empty / whitespace username
+    await user.type(usernameInput, '   ');
+    await user.click(screen.getByRole('button', { name: 'Create Account' }));
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Please enter your username, email address, and password.',
+    );
+
+    // Too short (< 3)
+    await user.clear(usernameInput);
+    await user.type(usernameInput, 'ab');
+    await user.click(screen.getByRole('button', { name: 'Create Account' }));
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Username must be between 3 and 30 characters.',
+    );
+
+    // Invalid characters
+    await user.clear(usernameInput);
+    await user.type(usernameInput, 'bad user!');
+    await user.click(screen.getByRole('button', { name: 'Create Account' }));
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Username may only contain letters, numbers, underscores, periods, and hyphens.',
+    );
+
+    expect(mockSignUp).not.toHaveBeenCalled();
+  });
+
+  it('formats duplicate-username and format constraint database errors cleanly', async () => {
+    const user = userEvent.setup();
+    render(<ControlledAuthForm initialMode="signup" />);
+
+    await user.type(screen.getByLabelText('Username'), 'taken_name');
+    await user.type(
+      screen.getByLabelText('Campus or personal email'),
+      'student@university.edu',
+    );
+    await user.type(screen.getByLabelText('Password'), 'password123');
+
+    mockSignUp.mockResolvedValueOnce({
+      data: { session: null, user: null },
+      error: {
+        message:
+          'duplicate key value violates unique constraint "idx_profiles_username_unique"',
+      },
+    });
+    await user.click(screen.getByRole('button', { name: 'Create Account' }));
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'This username is already taken. Please choose a different username.',
+    );
+
+    mockSignUp.mockResolvedValueOnce({
+      data: { session: null, user: null },
+      error: {
+        message:
+          'new row for relation "profiles" violates check constraint "profiles_username_format"',
+      },
+    });
+    await user.click(screen.getByRole('button', { name: 'Create Account' }));
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Username must be 3–30 characters using only letters, numbers, underscores, periods, and hyphens.',
     );
   });
 });

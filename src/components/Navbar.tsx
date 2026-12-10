@@ -1,9 +1,14 @@
 import { useState } from 'react';
 import type { User } from '@supabase/supabase-js';
 import { Compass, Loader2, LogOut } from 'lucide-react';
+import {
+  resolveUserDisplayName,
+  type UserProfile,
+} from '../lib/userDisplayName';
 
 interface NavbarProps {
   user: User | null;
+  profile?: UserProfile | null;
   authLoading: boolean;
   onOpenSignIn: () => void;
   onOpenSignUp: () => void;
@@ -12,12 +17,14 @@ interface NavbarProps {
 
 export function Navbar({
   user,
+  profile,
   authLoading,
   onOpenSignIn,
   onOpenSignUp,
   onSignOut,
 }: NavbarProps) {
   const [signingOut, setSigningOut] = useState(false);
+  const displayName = user ? resolveUserDisplayName(user, profile) : null;
 
   async function handleSignOut() {
     setSigningOut(true);
@@ -69,10 +76,10 @@ export function Navbar({
           ) : user ? (
             <>
               <span
-                title={user.email ?? undefined}
+                title={displayName ?? undefined}
                 className="hidden max-w-52 truncate rounded-full border border-white/15 bg-white/5 px-3 py-1 text-xs font-medium text-slate-200 sm:inline-block"
               >
-                {user.email}
+                {displayName}
               </span>
               <button
                 type="button"

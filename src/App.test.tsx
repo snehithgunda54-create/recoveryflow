@@ -161,7 +161,11 @@ describe('App', () => {
   it('renders Dashboard when user is authenticated and keeps AuthModal closed', async () => {
     mockUseAuth.mockReturnValue({
       session: null,
-      user: makeUser({ email: 'student@campus.edu' }),
+      user: makeUser({
+        email: 'student@campus.edu',
+        user_metadata: { username: 'Harsha' },
+      }),
+      profile: null,
       loading: false,
       authError: null,
       signOut: vi.fn().mockResolvedValue({ error: null }),
@@ -171,9 +175,15 @@ describe('App', () => {
 
     expect(
       await screen.findByRole('heading', {
-        name: /Welcome,\s*student@campus\.edu/i,
+        name: 'Hello, Harsha!',
       }),
     ).toBeInTheDocument();
+    expect(
+      within(
+        screen.getByRole('navigation', { name: 'Primary navigation' }),
+      ).getByText('Harsha'),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/student@campus\.edu/i)).not.toBeInTheDocument();
     expect(
       screen.queryByRole('heading', { name: /Recover lost belongings/i }),
     ).not.toBeInTheDocument();
