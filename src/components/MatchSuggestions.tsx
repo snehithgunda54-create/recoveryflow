@@ -1,0 +1,153 @@
+import { AlertTriangle, CheckCircle2, Info, Sparkles } from 'lucide-react';
+import type { MatchSuggestion } from '../lib/matching';
+import type { ClaimStatus } from '../types/claim';
+import type { AvailableItem } from '../types/item';
+import { ReportCard } from './ReportCard';
+
+interface MatchSuggestionsProps {
+  matches: MatchSuggestion[];
+  loading: boolean;
+  error: string | null;
+  myClaimStatusByItemId: Map<string, ClaimStatus>;
+  onClaimItem: (item: AvailableItem) => void;
+}
+
+function getScoreBadgeClasses(score: number): string {
+  if (score >= 75) {
+    return 'border-emerald-200 bg-emerald-50 text-emerald-800';
+  }
+  if (score >= 50) {
+    return 'border-blue-200 bg-blue-50 text-blue-800';
+  }
+  return 'border-slate-200 bg-slate-100 text-slate-700';
+}
+
+export function MatchSuggestions({
+  matches,
+  loading,
+  error,
+  myClaimStatusByItemId,
+  onClaimItem,
+}: MatchSuggestionsProps) {
+  return (
+    <section
+      aria-labelledby="possible-matches-heading"
+      className="mt-10 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs sm:p-8"
+    >
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div>
+          <div className="inline-flex items-center gap-2 rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-800">
+            <Sparkles className="h-3.5 w-3.5 text-blue-700" aria-hidden="true" />
+            <span>Intelligent Matching Engine</span>
+          </div>
+          <h2
+            id="possible-matches-heading"
+            className="mt-3 text-xl font-bold tracking-tight text-slate-900 sm:text-2xl"
+          >
+            Possible Lost &amp; Found Matches
+          </h2>
+          <p className="mt-1 text-sm text-slate-600">
+            Compares open Lost reports against Found reports using item name,
+            category, description, and campus location similarity.
+          </p>
+        </div>
+
+        {!loading && !error && (
+          <span className="inline-flex shrink-0 items-center self-start rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700">
+            {matches.length} possible {matches.length === 1 ? 'match' : 'matches'}
+          </span>
+        )}
+      </div>
+
+      <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50/70 px-4 py-3 text-xs leading-relaxed text-amber-900 sm:text-sm">
+        <Info
+          className="mt-0.5 h-4 w-4 shrink-0 text-amber-700"
+          aria-hidden="true"
+        />
+        <span>
+          <strong>Possible matches only:</strong> Suggestions are generated
+          automatically from text similarity and do{' '}
+          <strong>not</strong> confirm ownership. Always verify private
+          identifying details before arranging recovery.
+        </span>
+      </div>
+
+      {loading ? (
+        <div className="mt-6 rounded-xl border border-dashed border-slate-200 bg-slate-50 px-4 py-8 text-center text-sm text-slate-500">
+          Analyzing Lost and Found reports for possible matches...
+        </div>
+      ) : error ? (
+        <div className="mt-6 flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+          <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <span>Unable to evaluate matches until reports finish loading.</span>
+        </div>
+      ) : matches.length === 0 ? (
+        <div className="mt-6 rounded-xl border border-dashed border-slate-200 bg-slate-50 px-4 py-8 text-center">
+          <p className="text-sm font-medium text-slate-700">
+            No strong Lost &amp; Found matches detected yet.
+          </p>
+          <p className="mt-1 text-xs text-slate-500 sm:text-sm">
+            When at least one Lost report and one Found report share similar
+            details, possible matches will appear here automatically.
+          </p>
+        </div>
+      ) : (
+        <div className="mt-6 space-y-6">
+          {matches.map((match) => (
+            <div
+              key={match.id}
+              className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 sm:p-5"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2 pb-4">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span
+                    className={`inline-flex items-center rounded-full border px-3 py-1 text-xs font-bold ${getScoreBadgeClasses(
+                      match.score,
+                    )}`}
+                  >
+                    {match.score}% Match · {match.confidenceLabel}
+                  </span>
+                  <span className="text-xs font-medium text-slate-500">
+                    Possible match — ownership unverified
+                  </span>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+                <ReportCard item={match.lostItem} compact />
+                <ReportCard
+                  item={match.foundItem}
+                  compact
+                  existingClaimStatus={myClaimStatusByItemId.get(
+                    match.foundItem.id,
+                  )}
+                  onClaim={onClaimItem}
+                />
+              </div>
+
+              <div className="mt-4 rounded-xl border border-slate-200 bg-white px-4 py-3">
+                <p className="text-xs font-semibold tracking-wide text-slate-500 uppercase">
+                  Match Reasons
+                </p>
+                <ul className="mt-2 space-y-1.5">
+                  {match.reasons.map((reason) => (
+                    <li
+                      key={reason}
+                      className="flex items-start gap-2 text-xs text-slate-700 sm:text-sm"
+                    >
+                      <CheckCircle2
+                        className="mt-0.5 h-3.5 w-3.5 shrink-0 text-blue-700"
+                        aria-hidden="true"
+                      />
+                      <span>{reason}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
