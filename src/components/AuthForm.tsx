@@ -259,13 +259,14 @@ export function AuthForm({
                 minLength={3}
                 maxLength={30}
                 disabled={submitting}
+                aria-describedby="auth-username-hint"
                 value={username}
                 onChange={(event) => setUsername(event.target.value)}
                 placeholder="e.g., alex_rivera"
                 className="rf-input w-full rounded-xl py-2.5 pr-3.5 pl-10 text-sm"
               />
             </div>
-            <p className="mt-1 text-xs text-slate-400">
+            <p id="auth-username-hint" className="mt-1 text-xs text-slate-400">
               3–30 characters: letters, numbers, underscores, periods, and hyphens.
             </p>
           </div>

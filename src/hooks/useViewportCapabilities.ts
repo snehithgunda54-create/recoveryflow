@@ -6,7 +6,18 @@ export interface ViewportCapabilities {
   isMobile: boolean;
 }
 
+let cachedWebGLSupport: boolean | null = null;
+
+/** Resets cached WebGL support check (intended for unit tests only). */
+export function resetWebGLDetectionCache(): void {
+  cachedWebGLSupport = null;
+}
+
 function detectWebGL(): boolean {
+  if (cachedWebGLSupport !== null) {
+    return cachedWebGLSupport;
+  }
+
   if (typeof window === 'undefined' || typeof document === 'undefined') {
     return false;
   }
@@ -15,6 +26,7 @@ function detectWebGL(): boolean {
     !('WebGLRenderingContext' in window) &&
     !('WebGL2RenderingContext' in window)
   ) {
+    cachedWebGLSupport = false;
     return false;
   }
 
@@ -23,8 +35,17 @@ function detectWebGL(): boolean {
     const context =
       canvas.getContext('webgl2', { powerPreference: 'high-performance' }) ||
       canvas.getContext('webgl');
-    return Boolean(context);
+    const supported = Boolean(context);
+
+    // Release temporary probe context immediately to avoid exhausting browser WebGL limits.
+    if (context && 'getExtension' in context) {
+      context.getExtension('WEBGL_lose_context')?.loseContext();
+    }
+
+    cachedWebGLSupport = supported;
+    return supported;
   } catch {
+    cachedWebGLSupport = false;
     return false;
   }
 }

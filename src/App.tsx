@@ -68,7 +68,12 @@ export function App() {
                 </p>
               </div>
             ) : user ? (
-              <Dashboard user={user} profile={profile} onSignOut={signOut} />
+              <Dashboard
+                key={user.id}
+                user={user}
+                profile={profile}
+                onSignOut={signOut}
+              />
             ) : (
               <>
                 <Hero

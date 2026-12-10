@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import {
   AlertCircle,
   CheckCircle2,
@@ -34,6 +34,8 @@ export function ClaimModal({ item, onClose, onSubmitted }: ClaimModalProps) {
     null,
   );
   const [submitting, setSubmitting] = useState(false);
+  const dialogPanelRef = useRef<HTMLDivElement>(null);
+  const previousFocusRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     setIdentifyingFeatures('');
@@ -44,6 +46,20 @@ export function ClaimModal({ item, onClose, onSubmitted }: ClaimModalProps) {
     setSubmittedClaim(null);
     setSubmitting(false);
   }, [item?.id]);
+
+  useEffect(() => {
+    if (!item) return;
+
+    previousFocusRef.current =
+      document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : null;
+    dialogPanelRef.current?.focus();
+
+    return () => {
+      previousFocusRef.current?.focus();
+    };
+  }, [item]);
 
   useEffect(() => {
     if (!item) return;
@@ -136,7 +152,11 @@ export function ClaimModal({ item, onClose, onSubmitted }: ClaimModalProps) {
         }
       }}
     >
-      <div className="rf-glass-elevated relative my-8 w-full max-w-lg rounded-3xl p-6 sm:p-7">
+      <div
+        ref={dialogPanelRef}
+        tabIndex={-1}
+        className="rf-glass-elevated relative my-8 w-full max-w-lg rounded-3xl p-6 focus:outline-none sm:p-7"
+      >
         <button
           type="button"
           onClick={onClose}
@@ -242,6 +262,12 @@ export function ClaimModal({ item, onClose, onSubmitted }: ClaimModalProps) {
                 rows={3}
                 required
                 disabled={submitting}
+                aria-invalid={Boolean(fieldErrors.identifyingFeatures)}
+                aria-describedby={
+                  fieldErrors.identifyingFeatures
+                    ? 'claim-identifying-features-error'
+                    : undefined
+                }
                 value={identifyingFeatures}
                 onChange={(event) => {
                   setIdentifyingFeatures(event.target.value);
@@ -256,7 +282,10 @@ export function ClaimModal({ item, onClose, onSubmitted }: ClaimModalProps) {
                 className="rf-input mt-1.5 w-full rounded-xl px-3.5 py-2.5 text-sm"
               />
               {fieldErrors.identifyingFeatures && (
-                <p className="mt-1 text-xs font-medium text-rose-300">
+                <p
+                  id="claim-identifying-features-error"
+                  className="mt-1 text-xs font-medium text-rose-300"
+                >
                   {fieldErrors.identifyingFeatures}
                 </p>
               )}
@@ -275,6 +304,12 @@ export function ClaimModal({ item, onClose, onSubmitted }: ClaimModalProps) {
                 rows={3}
                 required
                 disabled={submitting}
+                aria-invalid={Boolean(fieldErrors.contentsOrProof)}
+                aria-describedby={
+                  fieldErrors.contentsOrProof
+                    ? 'claim-contents-proof-error'
+                    : undefined
+                }
                 value={contentsOrProof}
                 onChange={(event) => {
                   setContentsOrProof(event.target.value);
@@ -289,7 +324,10 @@ export function ClaimModal({ item, onClose, onSubmitted }: ClaimModalProps) {
                 className="rf-input mt-1.5 w-full rounded-xl px-3.5 py-2.5 text-sm"
               />
               {fieldErrors.contentsOrProof && (
-                <p className="mt-1 text-xs font-medium text-rose-300">
+                <p
+                  id="claim-contents-proof-error"
+                  className="mt-1 text-xs font-medium text-rose-300"
+                >
                   {fieldErrors.contentsOrProof}
                 </p>
               )}

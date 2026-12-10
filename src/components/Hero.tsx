@@ -120,18 +120,20 @@ export function Hero({ onReportLost, onReportFound }: HeroProps) {
               </span>
             </div>
 
-            {hasWebGL ? (
-              <SceneErrorBoundary fallback={<Hero3DFallback />}>
-                <Suspense fallback={<Hero3DFallback />}>
-                  <BelongingsScene
-                    isMobile={isMobile}
-                    prefersReducedMotion={prefersReducedMotion}
-                  />
-                </Suspense>
-              </SceneErrorBoundary>
-            ) : (
-              <Hero3DFallback />
-            )}
+            <div aria-hidden="true" className="h-full w-full">
+              {hasWebGL ? (
+                <SceneErrorBoundary fallback={<Hero3DFallback />}>
+                  <Suspense fallback={<Hero3DFallback />}>
+                    <BelongingsScene
+                      isMobile={isMobile}
+                      prefersReducedMotion={prefersReducedMotion}
+                    />
+                  </Suspense>
+                </SceneErrorBoundary>
+              ) : (
+                <Hero3DFallback />
+              )}
+            </div>
 
             {/* Bottom floating status legend */}
             <div className="pointer-events-none absolute inset-x-4 bottom-4 z-10 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-white/10 bg-slate-950/75 px-3.5 py-2.5 text-xs text-slate-300 backdrop-blur-md">

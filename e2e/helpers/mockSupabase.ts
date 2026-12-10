@@ -574,6 +574,78 @@ export function createMockSupabaseBackend(
       return true;
     }
 
+    if (path === '/rest/v1/items' && method === 'PATCH') {
+      if (!caller) {
+        await jsonResponse(route, 401, {
+          code: '42501',
+          message: 'Authentication required',
+          details: null,
+          hint: null,
+        });
+        return true;
+      }
+
+      const body = parseJsonBody(request);
+      if ('status' in body || 'id' in body || 'user_id' in body || 'created_at' in body) {
+        await jsonResponse(route, 403, {
+          code: '42501',
+          message: 'permission denied for table items',
+          details: null,
+          hint: null,
+        });
+        return true;
+      }
+
+      const itemIdFilter = parseEqFilter(url.searchParams, 'id');
+      const updated: ItemRecord[] = [];
+      for (const item of items) {
+        if (
+          item.user_id === caller.id &&
+          (item.status === 'open' || item.status === 'matched') &&
+          (!itemIdFilter || item.id === itemIdFilter)
+        ) {
+          if (typeof body.item_name === 'string') item.item_name = body.item_name.trim();
+          if (typeof body.description === 'string') item.description = body.description.trim();
+          if (typeof body.location === 'string') item.location = body.location.trim();
+          updated.push(item);
+        }
+      }
+
+      await jsonResponse(route, 200, updated);
+      return true;
+    }
+
+    if (path === '/rest/v1/items' && method === 'DELETE') {
+      if (!caller) {
+        await jsonResponse(route, 401, {
+          code: '42501',
+          message: 'Authentication required',
+          details: null,
+          hint: null,
+        });
+        return true;
+      }
+
+      const itemIdFilter = parseEqFilter(url.searchParams, 'id');
+      const deleted: ItemRecord[] = [];
+      for (let i = items.length - 1; i >= 0; i -= 1) {
+        const item = items[i];
+        const hasClaims = claims.some((c) => c.item_id === item.id);
+        if (
+          item.user_id === caller.id &&
+          item.status === 'open' &&
+          !hasClaims &&
+          (!itemIdFilter || item.id === itemIdFilter)
+        ) {
+          deleted.push(item);
+          items.splice(i, 1);
+        }
+      }
+
+      await jsonResponse(route, 200, deleted);
+      return true;
+    }
+
     if (path === '/rest/v1/claims' && method === 'GET') {
       if (!caller) {
         await jsonResponse(route, 401, {

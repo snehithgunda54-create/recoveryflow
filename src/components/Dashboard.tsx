@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { User } from '@supabase/supabase-js';
 import {
   AlertCircle,
@@ -57,8 +57,19 @@ export function Dashboard({ user, profile, onSignOut }: DashboardProps) {
   const [claimTargetItem, setClaimTargetItem] = useState<AvailableItem | null>(
     null,
   );
+  const isMountedRef = useRef(true);
+  const requestIdRef = useRef(0);
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
 
   const loadDashboardData = useCallback(async () => {
+    const currentRequestId = ++requestIdRef.current;
+
     setItemsLoading(true);
     setMyItemsLoading(true);
     setClaimsLoading(true);
@@ -71,6 +82,10 @@ export function Dashboard({ user, profile, onSignOut }: DashboardProps) {
       fetchMyItems(),
       fetchVisibleClaims(),
     ]);
+
+    if (!isMountedRef.current || currentRequestId !== requestIdRef.current) {
+      return;
+    }
 
     if (availableRes.error) {
       setItemsError(availableRes.error);

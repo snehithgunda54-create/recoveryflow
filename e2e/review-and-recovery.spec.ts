@@ -288,4 +288,174 @@ test.describe('Multi-user claim review, competing rejection, and recovery', () =
       await contextA.close();
     }
   });
+
+  test('enforces cross-account RLS isolation, unauthenticated rejection, and invalid state transition blocks', async ({
+    browser,
+  }) => {
+    const backend = createMockSupabaseBackend({
+      users: [
+        {
+          id: 'user-a',
+          email: 'alice@campus.edu',
+          password: 'Password123!',
+          confirmed: true,
+          username: 'Alice',
+        },
+        {
+          id: 'user-b',
+          email: 'bob@campus.edu',
+          password: 'Password123!',
+          confirmed: true,
+          username: 'Bob',
+        },
+      ],
+      items: [
+        {
+          id: 'item-bob-1',
+          user_id: 'user-b',
+          item_name: 'Graphing Calculator',
+          category: 'Electronics',
+          description: 'TI-84 found in Math Hall',
+          image_url: null,
+          location: 'Math Hall',
+          report_date: '2026-12-10',
+          item_type: 'found',
+          status: 'open',
+          created_at: '2026-12-10T10:00:00Z',
+        },
+      ],
+    });
+
+    const contextAnon = await browser.newContext();
+    const contextA = await browser.newContext();
+    const guardAnon = await attachNetworkGuard(contextAnon, {
+      onSupabaseRequest: backend.handleRoute,
+    });
+    const guardA = await attachNetworkGuard(contextA, {
+      onSupabaseRequest: backend.handleRoute,
+    });
+    const pageAnon = await contextAnon.newPage();
+    const pageA = await contextA.newPage();
+
+    try {
+      await pageAnon.goto('/');
+
+      // 1. Unauthenticated access to protected endpoints is rejected
+      const anonStatuses = await pageAnon.evaluate(
+        async ({ supabaseOrigin }) => {
+          const headers = {
+            'Content-Type': 'application/json',
+            apikey: 'e2e-anon-key-not-for-production',
+          };
+          const [rpcRes, itemsRes, claimsRes, profilesRes] = await Promise.all([
+            fetch(`${supabaseOrigin}/rest/v1/rpc/get_available_items`, {
+              method: 'POST',
+              headers,
+            }),
+            fetch(`${supabaseOrigin}/rest/v1/items`, { headers }),
+            fetch(`${supabaseOrigin}/rest/v1/claims`, { headers }),
+            fetch(`${supabaseOrigin}/rest/v1/profiles`, { headers }),
+          ]);
+          return {
+            rpc: rpcRes.status,
+            items: itemsRes.status,
+            claims: claimsRes.status,
+            profiles: profilesRes.status,
+          };
+        },
+        { supabaseOrigin: E2E_SUPABASE_ORIGIN },
+      );
+
+      expect(anonStatuses.rpc).toBe(400);
+      expect(anonStatuses.items).toBe(401);
+      expect(anonStatuses.claims).toBe(401);
+      expect(anonStatuses.profiles).toBe(401);
+
+      // 2. User A cannot read User B's profile, spoof user_id, modify/delete User B's item, or skip recovery transitions
+      await signInAs(pageA, 'alice@campus.edu', 'Password123!', 'Alice');
+
+      const securityResults = await pageA.evaluate(
+        async ({ supabaseOrigin }) => {
+          const rawSession = localStorage.getItem('sb-e2e-auth-token');
+          const token = rawSession ? JSON.parse(rawSession).access_token : '';
+          const headers = {
+            'Content-Type': 'application/json',
+            apikey: 'e2e-anon-key-not-for-production',
+            Authorization: `Bearer ${token}`,
+          };
+
+          const readOtherProfile = await fetch(
+            `${supabaseOrigin}/rest/v1/profiles?id=eq.user-b`,
+            { headers },
+          );
+          const otherProfileRows = await readOtherProfile.json();
+
+          const spoofInsert = await fetch(`${supabaseOrigin}/rest/v1/items`, {
+            method: 'POST',
+            headers,
+            body: JSON.stringify({
+              user_id: 'user-b',
+              item_name: 'Spoofed Item',
+              category: 'Electronics',
+              description: 'Spoofing another owner ID',
+              location: 'Library',
+              report_date: '2026-12-10',
+              item_type: 'lost',
+            }),
+          });
+
+          const patchOtherItem = await fetch(
+            `${supabaseOrigin}/rest/v1/items?id=eq.item-bob-1`,
+            {
+              method: 'PATCH',
+              headers,
+              body: JSON.stringify({ item_name: 'Hijacked Item' }),
+            },
+          );
+          const patchedRows = await patchOtherItem.json();
+
+          const deleteOtherItem = await fetch(
+            `${supabaseOrigin}/rest/v1/items?id=eq.item-bob-1`,
+            {
+              method: 'DELETE',
+              headers,
+            },
+          );
+          const deletedRows = await deleteOtherItem.json();
+
+          const invalidRecover = await fetch(
+            `${supabaseOrigin}/rest/v1/rpc/mark_item_recovered`,
+            {
+              method: 'POST',
+              headers,
+              body: JSON.stringify({ p_item_id: 'item-bob-1' }),
+            },
+          );
+
+          return {
+            otherProfileRows,
+            spoofStatus: spoofInsert.status,
+            patchedRows,
+            deletedRows,
+            invalidRecoverStatus: invalidRecover.status,
+          };
+        },
+        { supabaseOrigin: E2E_SUPABASE_ORIGIN },
+      );
+
+      expect(securityResults.otherProfileRows).toEqual([]);
+      expect(securityResults.spoofStatus).toBe(403);
+      expect(securityResults.patchedRows).toEqual([]);
+      expect(securityResults.deletedRows).toEqual([]);
+      expect(securityResults.invalidRecoverStatus).toBe(403);
+      expect(backend.items[0].item_name).toBe('Graphing Calculator');
+      expect(backend.items).toHaveLength(1);
+
+      guardAnon.assertNoBlockedRequests();
+      guardA.assertNoBlockedRequests();
+    } finally {
+      await contextAnon.close();
+      await contextA.close();
+    }
+  });
 });

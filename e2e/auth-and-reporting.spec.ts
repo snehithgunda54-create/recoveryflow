@@ -278,4 +278,59 @@ test.describe('Authentication and Lost/Found reporting', () => {
     guardTwo.assertNoBlockedRequests();
     await contextTwo.close();
   });
+
+  test('rejects invalid usernames, case-insensitive duplicate usernames, and duplicate email registration', async ({
+    page,
+    context,
+  }) => {
+    const backend = createMockSupabaseBackend({
+      emailConfirmationRequired: false,
+      users: [
+        {
+          id: 'user-existing',
+          email: 'existing@campus.edu',
+          password: 'Password123!',
+          confirmed: true,
+          username: 'new_student',
+        },
+      ],
+    });
+    const guard = await attachNetworkGuard(context, {
+      onSupabaseRequest: backend.handleRoute,
+    });
+
+    await page.goto('/');
+    await page
+      .getByRole('navigation', { name: 'Primary navigation' })
+      .getByRole('button', { name: 'Sign Up' })
+      .click();
+
+    const dialog = page.getByRole('dialog');
+
+    // 1. Short/invalid username rejected client-side
+    await dialog.getByLabel('Username').fill('ab');
+    await dialog.getByLabel('Campus or personal email').fill('other@campus.edu');
+    await dialog.getByLabel('Password', { exact: true }).fill('SecurePass1!');
+    await dialog.getByRole('button', { name: 'Create Account' }).click();
+    await expect(dialog.getByRole('alert')).toContainText(
+      'Username must be between 3 and 30 characters.',
+    );
+
+    // 2. Duplicate username with different capitalization rejected by backend uniqueness constraint
+    await dialog.getByLabel('Username').fill('NEW_STUDENT');
+    await dialog.getByRole('button', { name: 'Create Account' }).click();
+    await expect(dialog.getByRole('alert')).toContainText(
+      'This username is already taken.',
+    );
+
+    // 3. Duplicate email rejected cleanly
+    await dialog.getByLabel('Username').fill('unique_user');
+    await dialog.getByLabel('Campus or personal email').fill('existing@campus.edu');
+    await dialog.getByRole('button', { name: 'Create Account' }).click();
+    await expect(dialog.getByRole('alert')).toContainText(
+      'An account with this email already exists.',
+    );
+
+    guard.assertNoBlockedRequests();
+  });
 });

@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { Float, RoundedBox, Sparkles } from '@react-three/drei';
 import * as THREE from 'three';
@@ -390,6 +390,15 @@ export default function BelongingsScene({
   isMobile,
   prefersReducedMotion,
 }: BelongingsSceneProps) {
+  const cleanupRef = useRef<(() => void) | null>(null);
+
+  useEffect(() => {
+    return () => {
+      cleanupRef.current?.();
+      cleanupRef.current = null;
+    };
+  }, []);
+
   return (
     <Canvas
       dpr={isMobile ? [1, 1.5] : [1, 2]}
@@ -397,6 +406,24 @@ export default function BelongingsScene({
       frameloop={prefersReducedMotion ? 'demand' : 'always'}
       gl={{ alpha: true, antialias: true, powerPreference: 'high-performance' }}
       className="h-full w-full"
+      onCreated={({ gl }) => {
+        const domElement = gl.domElement;
+        const handleContextLost = (event: Event) => {
+          event.preventDefault();
+        };
+        domElement.addEventListener(
+          'webglcontextlost',
+          handleContextLost,
+          false,
+        );
+        cleanupRef.current = () => {
+          domElement.removeEventListener(
+            'webglcontextlost',
+            handleContextLost,
+            false,
+          );
+        };
+      }}
     >
       <SceneRig
         isMobile={isMobile}

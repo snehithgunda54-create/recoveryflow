@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { Compass, X } from 'lucide-react';
 import { AuthForm, type AuthMode } from './AuthForm';
 
@@ -17,6 +17,23 @@ export function AuthModal({
   onModeChange,
   onClose,
 }: AuthModalProps) {
+  const dialogPanelRef = useRef<HTMLDivElement>(null);
+  const previousFocusRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    if (!isOpen) return;
+
+    previousFocusRef.current =
+      document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : null;
+    dialogPanelRef.current?.focus();
+
+    return () => {
+      previousFocusRef.current?.focus();
+    };
+  }, [isOpen]);
+
   useEffect(() => {
     if (!isOpen) return;
 
@@ -44,7 +61,11 @@ export function AuthModal({
         }
       }}
     >
-      <div className="rf-glass-elevated relative w-full max-w-md rounded-3xl p-6 sm:p-7">
+      <div
+        ref={dialogPanelRef}
+        tabIndex={-1}
+        className="rf-glass-elevated relative w-full max-w-md rounded-3xl p-6 focus:outline-none sm:p-7"
+      >
         <button
           type="button"
           onClick={onClose}

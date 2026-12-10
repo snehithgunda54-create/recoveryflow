@@ -189,4 +189,46 @@ describe('App', () => {
     ).not.toBeInTheDocument();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
+
+  it('resets Dashboard state and refetches when switching to a different authenticated user ID', async () => {
+    mockUseAuth.mockReturnValue({
+      session: null,
+      user: makeUser({
+        id: 'user-a',
+        email: 'alice@campus.edu',
+        user_metadata: { username: 'Alice' },
+      }),
+      profile: null,
+      loading: false,
+      authError: null,
+      signOut: vi.fn().mockResolvedValue({ error: null }),
+    });
+
+    const { rerender } = render(<App />);
+
+    expect(
+      await screen.findByRole('heading', { name: 'Hello, Alice!' }),
+    ).toBeInTheDocument();
+    expect(mockFetchAvailableItems).toHaveBeenCalledTimes(1);
+
+    mockUseAuth.mockReturnValue({
+      session: null,
+      user: makeUser({
+        id: 'user-b',
+        email: 'bob@campus.edu',
+        user_metadata: { username: 'Bob' },
+      }),
+      profile: null,
+      loading: false,
+      authError: null,
+      signOut: vi.fn().mockResolvedValue({ error: null }),
+    });
+
+    rerender(<App />);
+
+    expect(
+      await screen.findByRole('heading', { name: 'Hello, Bob!' }),
+    ).toBeInTheDocument();
+    expect(mockFetchAvailableItems).toHaveBeenCalledTimes(2);
+  });
 });
